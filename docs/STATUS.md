@@ -1,3 +1,31 @@
+# Aktueller Entwicklungsstatus · 08.12.2026
+
+**Version:** 2.8.3-rc24 · Entwicklungsstand, keine Stable-Freigabe.
+
+| Nachweis | Geprüfter Stand |
+|---|---|
+| Main nach #331 | `a41dd64b3e0c703507a3c6811488bd4ad73262f6` |
+| PR-HEAD | `aa456ac4cf1f9dd1f002db413eaae1ef60d90631` · 12/12 CI-Checks, identischer Git-Baum |
+| Main-Nachprüfung | 5/5 reguläre Checks; Kommentar-Dispatch erwartungsgemäß übersprungen |
+| Kernregressionen | 291/291 auf dem PR-HEAD |
+| Release-Vertrag / Kandidatennachweise | 26/26 / 67/67 |
+| Dateimanifest / Dateiindex | 560 Release-Dateien / 678 Indexeinträge, 0 Abweichungen |
+| Qt-/Wayland | 42 Fälle, 126 Aufnahmen, Tastaturmatrix, realer kurzer FFmpeg-Render, frischer Paketstart und Safe-Mode auf PR-HEAD erfolgreich |
+| Offene PRs / Issues | 0 / 13 unmittelbar nach #331 (Momentaufnahme) |
+
+**Verbleibend:** #255 (echter Qt-Start nach lokalem Update, unabhängiger Rückfall und Ausfallmatrix), #254 (Detailbildprüfung und konsistente Beschriftung), #257 (Informations-/Testkonsolidierung), #262/#256/#137/#80 (Raster, Adapter und historische Architekturaufgaben), #258/#233/#234/#235/#238 (Einsteigerführung und Dashboard-/Medienindex-Parität), #317 (optionales AUTO-VIDEO). Siehe [offene Aufgaben](TODO.md). Persönliche Kubuntu-/Wayland-Abnahme und Langzeitrender erst am eingefrorenen Endkandidaten.
+
+## Repository-Inventur – 08.12.2026
+
+- Vollständiger Git-Baum: 679 Dateien, davon 164 unter src, 157 unter tests, 100 unter scripts und 156 unter docs. 560 Release-Dateien; die übrigen sind gemäß Dateivertrag ausgeschlossen oder separat behandelt.
+- Zweigbestand vor #331: 137 Namen / 131 verschiedene Commit-SHAs; 27 exakt einem gemergten PR zugeordnet, 65 einem geschlossenen ungemergten PR, 45 übrige einschließlich main und aktiver/gesicherter Stände. Nach #331: 136 Zweige. Nicht gleichbedeutend mit Entbehrlichkeit.
+- Verifizierte lokale Vorschau-Rekonstruktion: 677/679 Baumdateien (zwei debugging-Dateien nicht im Vorschau-ZIP), 384 Python-Dateien syntaktisch geprüft, 651 Textdateien auf vier verbreitete Secret-Muster untersucht (keine Treffer), alle JSON-Dateien lesbar. Keine vollständige Git-Historien- oder manuelle Sicherheitsprüfung. Eine nichtleere Byte-Dublette betrifft bewusst benannte Bild-Testfixtures; nicht löschen.
+- Festgestellte Informationsfehler: alte Pfade im Status, Generator überschreibt manuelle Statusnotizen, alte Fortschrittszahlen und drei überlappende Dashboard-Masteraufträge. Aktuelle Entwicklung und eingefrorene historische RC24-Nachweise strikt trennen. Branch-Löschung und Issue-Schließung nur nach Einzelprüfung.
+
+Die Zahlen sind commit-/zeitgebunden, keine Live-Anzeige und keine Freigabe. Aktuelle [PRs](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/pulls) und [CI](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/actions) separat kontrollieren.
+
+## Historischer RC24-Nachweis (nicht der aktuelle Entwicklungsstand)
+
 <!-- release-status:start -->
 # provoware - videoautomation - 2026 · 2.8.3-rc24
 
@@ -27,22 +55,22 @@ Only standalone user and release deliverables receive _save_. Source modules, CI
 
 | Releasefertig (`_save_`) | Noch nicht releasefertig |
 |---|---|
-| `docs/start/START_HIER_save_.md`<br>Schnellstart: Geprüfter Nutzerstart und sichere erste Schritte | `TODO.md`<br>Offene Arbeitsliste: Automatisierte Gates werden für den seitengetrennten Qt-Stand neu geprüft; danach ist die reale 100/125/150/200-%-Sichtabnahme und anschließend die Stable-Promotion offen. |
+| `docs/start/START_HIER_save_.md`<br>Schnellstart: Geprüfter Nutzerstart und sichere erste Schritte | `docs/TODO.md`<br>Offene Arbeitsliste: Automatisierte Gates werden für den seitengetrennten Qt-Stand neu geprüft; danach ist die reale 100/125/150/200-%-Sichtabnahme und anschließend die Stable-Promotion offen. |
 | `docs/start/AUTOINSTALLATION_save_.md`<br>Installationsanleitung: Benutzerpfade, A/B-Slots und Berechtigungsschutz dokumentiert | `docs/LONG_RENDER_2.8.3-rc24.md`<br>Langzeitrender: Prüfvertrag bleibt als Referenz erhalten; Langzeitrender wurde am 29.09.2026 manuell als in Ordnung bestätigt |
 | `docs/start/PROJEKTORDNERSTRUKTUR_save_.md`<br>Projektübersicht: Ordner, Start, Sicherheit und Funktionen beschrieben | `docs/STABLE_ACCEPTANCE_EVIDENCE.md`<br>Stable-Abnahmenachweis: Basisfreigaben bleiben dokumentiert; der reale 125-%-Befund vom 06.10.2026 verlangt eine neue 100/125/150/200-%-Sichtabnahme des korrigierten Qt-Stands. |
-| `docs/archive/rc24/RELEASE_NOTES_save_.md`<br>Releasehinweise: Aktueller RC24-Funktionsstand dokumentiert | `QUALITY_ENVIRONMENT_STATUS.json`<br>Qualitätsumgebung: Maschinenlesbarer Qualitätsstatus; nach der Layoutkorrektur müssen die automatisierten Gates erneut grün sein und die physische 100/125/150/200-%-UI-Abnahme bleibt offen. |
-| `docs/archive/rc24/TEST_REPORT_save_.md`<br>Testbericht: Automatisierte und offene Prüfungen getrennt ausgewiesen | `VISUAL_INSPECTION_MANIFEST.json`<br>Visuelles Prüfmanifest: Automatisierte visuelle Verträge bleiben Referenz; die reale 100/125/150/200-%-Sichtabnahme des seitengetrennten Qt-Stands steht noch aus. |
+| `docs/archive/rc24/RELEASE_NOTES_save_.md`<br>Releasehinweise: Aktueller RC24-Funktionsstand dokumentiert | `config/status/QUALITY_ENVIRONMENT_STATUS.json`<br>Qualitätsumgebung: Maschinenlesbarer Qualitätsstatus; nach der Layoutkorrektur müssen die automatisierten Gates erneut grün sein und die physische 100/125/150/200-%-UI-Abnahme bleibt offen. |
+| `docs/archive/rc24/TEST_REPORT_save_.md`<br>Testbericht: Automatisierte und offene Prüfungen getrennt ausgewiesen | `registries/VISUAL_INSPECTION_MANIFEST.json`<br>Visuelles Prüfmanifest: Automatisierte visuelle Verträge bleiben Referenz; die reale 100/125/150/200-%-Sichtabnahme des seitengetrennten Qt-Stands steht noch aus. |
 | `docs/archive/rc24/FRESH_PACKAGE_REPORT_save_.md`<br>Paketbericht: Saubere Paketprüfung für RC24 dokumentiert | — |
 | `docs/archive/rc24/CODE_QUALITY_REPORT_2.8.3-rc24_save_.md`<br>Codequalitätsbericht: Interne Qualitätsprüfung ohne Befund | — |
 | `docs/archive/rc24/IMPLEMENTATION_REPORT_2.8.3-rc24_save_.md`<br>Implementierungsbericht: Umgesetzte Funktions- und Sicherheitsverträge dokumentiert | — |
 | `docs/archive/rc24/FINAL_AUDIT_2.8.3-rc24_save_.md`<br>RC-Abschlussaudit: RC-Gates und offene Stable-Gates ehrlich getrennt | — |
-| `VideoBatch_Fast_2.8.3-rc24_BUILD_REPORT_save_.json`<br>Maschinenlesbarer Buildbericht: Aus der kanonischen RELEASE_EVIDENCE.json erzeugt | — |
+| `docs/archive/rc24/VideoBatch_Fast_2.8.3-rc24_BUILD_REPORT_save_.json`<br>Maschinenlesbarer Buildbericht: Aus der kanonischen RELEASE_EVIDENCE.json erzeugt | — |
 <!-- release-files:end -->
 
 
-## Aktueller Entwicklungsstand – Bestandsaufnahme 31.10.2026
+## Historische Bestandsaufnahme 31.10.2026
 
-🟢 **PR-Rückstand am Prüfzeitpunkt:** `0 offen · 0 Entwürfe`. Nach der Integration von PR #264 war `main` auf `b6d715ea65407afc7bb8a9838cea99af19ffb5d6`; **3/3 nachgelagerte GitHub-Workflows** (Release-Vertrag, Merge-Vorprüfung, Kubuntu-/Wayland-Vorschauvertrag) waren erfolgreich. Diese Aussage ist auf **diesen Commit** begrenzt – den Live-Stand immer erneut unter [GitHub-PRs](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/pulls) und [GitHub-Prüfungen](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/actions) kontrollieren.
+🟢 **PR-Rückstand am Prüfzeitpunkt:** `0 offen · 0 Entwürfe`. Nach der damaligen Integration von PR #264 war `main` auf `b6d715ea65407afc7bb8a9838cea99af19ffb5d6`; **3/3 nachgelagerte GitHub-Workflows** (Release-Vertrag, Merge-Vorprüfung, Kubuntu-/Wayland-Vorschauvertrag) waren erfolgreich. Diese Aussage ist auf **diesen Commit** begrenzt – den Live-Stand immer erneut unter [GitHub-PRs](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/pulls) und [GitHub-Prüfungen](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/actions) kontrollieren.
 
 🟠 **Keine Stable-Freigabe:** Der abschließende reale GUI-/Bedientest auf Kubuntu 26.04/KDE/Wayland bei 100/125/150/200 %, eine echte FFmpeg-Produktion und der geforderte Langzeitrender auf dem **unveränderten Endkandidaten** sind noch nicht als abschließend abgenommen belegt. Der historische RC24-Block oben bleibt davon getrennt.
 

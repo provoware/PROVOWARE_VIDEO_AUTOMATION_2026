@@ -3,6 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+from diagnostics.release_readiness import generate_from_evidence as generator
+
 from scripts.render_release_docs import (
     FILES_END,
     FILES_START,
@@ -13,7 +16,7 @@ from scripts.render_release_docs import (
 )
 
 
-def test_release_docs_use_canonical_evidence_and_keep_marker_api(tmp_path: Path) -> None:
+def test_release_docs_use_canonical_evidence_and_keep_marker_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     evidence_dir = tmp_path / "diagnostics" / "release_readiness"
     evidence_dir.mkdir(parents=True)
     evidence = {
@@ -72,7 +75,19 @@ def test_release_docs_use_canonical_evidence_and_keep_marker_api(tmp_path: Path)
         f"{FILES_START}\nalt\n{FILES_END}\n\nNutzung\n",
         encoding="utf-8",
     )
-    (tmp_path / "docs/STATUS.md").write_text("alt\n", encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/TODO.md").write_text("Aufgaben\n", encoding="utf-8")
+    (tmp_path / "Guide_save_.md").write_text("Anleitung\n", encoding="utf-8")
+    monkeypatch.setattr(generator, "ROOT", tmp_path)
+    monkeypatch.setattr(generator, "EVIDENCE_PATH", evidence_dir / "RELEASE_EVIDENCE.json")
+    monkeypatch.setattr(generator, "CURRENT_FILE_PATHS", {})
+    monkeypatch.setattr(generator, "FROZEN_RC24_REPORT_BLOBS", {})
+    status_path = tmp_path / "docs/STATUS.md"
+    status_path.write_text(
+        f"Aktueller Stand\n\n{README_START}\nalt\n{README_END}\n\n"
+        f"Historischer Hinweis\n\n{FILES_START}\nalt\n{FILES_END}\n\nOffene Arbeit\n",
+        encoding="utf-8",
+    )
 
     documents = render(tmp_path)
     status = documents[tmp_path / "docs/STATUS.md"]
@@ -82,6 +97,18 @@ def test_release_docs_use_canonical_evidence_and_keep_marker_api(tmp_path: Path)
     assert "Guide_save_.md" in status
     assert "docs/TODO.md" in status
     assert documents[tmp_path / "README.md"].endswith("\n\nNutzung\n")
+    assert status.startswith("Aktueller Stand\n\n")
+    assert "\n\nHistorischer Hinweis\n\n" in status
+    assert status.endswith("\n\nOffene Arbeit\n")
+    for path, content in documents.items():
+        path.write_text(content, encoding="utf-8")
+    assert render(tmp_path) == documents
+    reversed_markers = status.replace(README_START, "MARKER_SWAP").replace(FILES_END, README_START).replace("MARKER_SWAP", FILES_END)
+    for malformed in (status.replace(FILES_END, ""), status + FILES_START, reversed_markers):
+        status_path.write_text(malformed, encoding="utf-8")
+        with pytest.raises(generator.EvidenceContractError, match="Dokumentmarkierungen"):
+            render(tmp_path)
+    assert (tmp_path / "README.md").read_text(encoding="utf-8") == documents[tmp_path / "README.md"]
 
 def test_release_status_block_reports_stable_ready_without_empty_open_section() -> None:
     evidence = {

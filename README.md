@@ -100,7 +100,7 @@ Danach den Ordner `PROVOWARE_VIDEO_AUTOMATION_2026` öffnen und die Schritte aus
 
 ### Bedienung und Ansicht
 
-Die Arbeitsseiten heißen **„1 · Dateien“**, **„2 · Ausgabe“**, **„3 · Produktion“** und **„Übersicht“**. Die Übersicht enthält zusätzliche Werkzeuge und die Schnellnotiz; der Bereich heißt bei jeder Schriftgröße gleich.
+Die Arbeitsseiten heißen **„1 · Dateien“**, **„2 · Ausgabe“**, **„3 · Produktion“** (bei großer Schrift derzeit **„3 · Start“**) und **„Übersicht“**. Die Übersicht enthält zusätzliche Werkzeuge und die Schnellnotiz; der Bereich heißt bei jeder Schriftgröße gleich.
 
 - Die Schrift lässt sich über **„Schrift“** zwischen 80 % und 200 % einstellen.
 - **Strg + Alt + Pfeil hoch/runter** vergrößert bzw. verkleinert. **Strg + Alt + 0** stellt 110 % wieder her.
@@ -135,7 +135,7 @@ Bewahre eine **Sicherungskopie der Quelldateien und wichtiger Projektdateien** a
 
 **Bei einem Startfehler:** Terminalmeldung vollständig lesen, Projektordner und Entpackung prüfen und die [Fehlerbehebung](docs/manuals/ERROR_HANDLING.md) verwenden. **Kein `sudo`, kein `chmod -R 777` und keine pauschalen Löschaktionen.**
 
-**Bei einem fehlgeschlagenen Update:** Die [Update-Anleitung](docs/manuals/UPDATE_SYSTEM.md) erklärt die vorhandene Sicherungs- und Rückfallstrategie. Der unabhängige Sicherheitsstarter muss vor dem Erststart eine eindeutig identifizierte Vorversion vorfinden; ein Ende ohne UI_READY darf ein Update nicht bestätigen. Die Entwicklungsänderung migriert ausschließlich einen per SHA-256 eindeutig bekannten externen Vorgänger-Starter und bewahrt dessen Originaldatei; unbekannte Dateien und offene Transaktionen blockieren. Für den Übergang von älteren Updatern bleibt das geprüfte vollständige ZIP der sichere Hauptweg. PR #328 ist mit 270 Kernregressionen sowie 12/12 PR- und 5/5 Main-Checks integriert; der unabhängige reale Qt-Erststart nach lokalem Update und die restliche Ausfallmatrix bleiben offen (Issue #255). Der separate Entwicklungsfix prüft auch kompakte Schema-3-Release-Manifeste mit kanonischer Dateiauswahl, Inhalt, Größe und Modus; Schema 2 bleibt unterstützt. Die vollständige CI und der reale Qt-Update-Erststart stehen noch aus. Vor einer Stable-Freigabe sind Online-/Teilupdates nicht als normaler Benutzerweg freigegeben.
+**Bei einem fehlgeschlagenen Update:** Die [Update-Anleitung](docs/manuals/UPDATE_SYSTEM.md) erklärt die vorhandene Sicherungs- und Rückfallstrategie. Der unabhängige Sicherheitsstarter muss vor dem Erststart eine eindeutig identifizierte Vorversion vorfinden; ein Ende ohne UI_READY darf ein Update nicht bestätigen. Die Entwicklungsänderung migriert ausschließlich einen per SHA-256 eindeutig bekannten externen Vorgänger-Starter und bewahrt dessen Originaldatei; unbekannte Dateien und offene Transaktionen blockieren. Für den Übergang von älteren Updatern bleibt das geprüfte vollständige ZIP der sichere Hauptweg. PR #328 ist mit 270 Kernregressionen sowie 12/12 PR- und 5/5 Main-Checks integriert; der unabhängige reale Qt-Erststart nach lokalem Update und die restliche Ausfallmatrix bleiben offen (Issue #255). PR #331 prüft auch kompakte Schema-3-Release-Manifeste mit kanonischer Dateiauswahl, Inhalt, Größe und Modus; Schema 2 bleibt unterstützt. Der Fix ist mit 12/12 PR- und 5/5 regulären Main-Checks sowie 291 Kernregressionen integriert. Der reale Qt-Erststart unmittelbar nach lokalem Update und die vollständige Ausfallmatrix bleiben offen. Vor einer Stable-Freigabe sind Online-/Teilupdates nicht als normaler Benutzerweg freigegeben.
 
 ---
 
