@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 from pathlib import Path, PurePosixPath
 
@@ -57,10 +58,8 @@ class ReleaseFileSelectionError(RuntimeError):
     """Raised when a Git-backed release source set cannot be determined safely."""
 
 
-def included_release_file(root: Path, path: Path) -> bool:
-    """Return whether *path* belongs to the reproducible release source set."""
-    if not path.is_file() or path.is_symlink():
-        return False
+def included_release_path(root: Path, path: Path) -> bool:
+    """The shared name-based release exclusions, independent of file type."""
     rel = path.relative_to(root)
     if path.name in EXCLUDE_FILES or path.name.startswith(".coverage."):
         return False
@@ -73,6 +72,11 @@ def included_release_file(root: Path, path: Path) -> bool:
     if path.name.startswith("matrix-status-") and path.suffix == ".json":
         return False
     return True
+
+
+def included_release_file(root: Path, path: Path) -> bool:
+    """Return whether *path* belongs to the reproducible release source set."""
+    return path.is_file() and not path.is_symlink() and included_release_path(root, path)
 
 
 def _git_tracked_paths(root: Path) -> list[Path]:
@@ -124,3 +128,18 @@ def selected_release_files(root: Path) -> list[Path]:
         (path for path in candidates if included_release_file(root, path)),
         key=lambda path: path.relative_to(root).as_posix(),
     )
+
+
+def candidate_release_files(root: Path) -> list[Path]:
+    """Inspect an update candidate without trusting its Git index or links."""
+    files: list[Path] = []
+    for path in root.rglob("*"):
+        if not included_release_path(root, path):
+            continue
+        mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            continue
+        if not stat.S_ISREG(mode):
+            raise OSError(f"Nichtregulärer Eintrag im Release-Kandidaten: {path.relative_to(root)}")
+        files.append(path)
+    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
