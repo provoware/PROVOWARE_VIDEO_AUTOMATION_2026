@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
+import stat
 import ctypes
 import errno
 import json
@@ -51,30 +53,81 @@ def _atomic_write(path: Path, data: bytes, mode: int) -> None:
     atomic_write_bytes(path, data, mode=mode)
 
 
+def _unique_manifest_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Doppelter Release-Manifest-Schlüssel: {key}")
+        result[key] = value
+    return result
+
+
+def _release_record(root: Path, path: Path) -> dict[str, Any]:
+    relative = path.relative_to(root)
+    target = _safe_candidate_target(root, PurePosixPath(relative.as_posix()))
+    if not target.is_file() or target.is_symlink():
+        raise OSError(f"Release-Datei fehlt oder ist ein Link: {relative}")
+    raw = target.read_bytes()
+    return {
+        "path": relative.as_posix(),
+        "size": len(raw),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "mode": "0o755" if target.stat().st_mode & 0o111 else "0o644",
+    }
+
+
+def _compact_release_records(root: Path) -> list[dict[str, Any]]:
+    # Load the existing release selection contract from the running, trusted
+    # installation, never from an unverified update candidate or its Git index.
+    source = Path(__file__).resolve().parents[2] / "scripts/release_file_contract.py"
+    spec = importlib.util.spec_from_file_location("_videobatch_release_selection", source)
+    if spec is None or spec.loader is None:
+        raise OSError("Vertrauenswürdiger Release-Dateivertrag fehlt.")
+    contract = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(contract)
+    return [_release_record(root, path) for path in contract.candidate_release_files(root)]
+
+
 def _release_manifest_snapshot(root: Path) -> dict[str, str]:
-    manifest_path = root / "RELEASE_MANIFEST.json"
+    manifest_path = _safe_candidate_target(root, PurePosixPath("RELEASE_MANIFEST.json"))
     if not manifest_path.is_file():
         raise OSError("Kandidat enthält kein RELEASE_MANIFEST.json.")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    items = manifest.get("files", [])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_manifest_pairs)
+    if not isinstance(manifest, dict) or type(manifest.get("file_count")) is not int:
+        raise OSError("Release-Manifest enthält keine gültige Dateizahl.")
+    if type(manifest.get("schema_version")) is not int:
+        raise OSError("Unbekanntes Release-Manifestformat.")
+    count = manifest["file_count"]
+    if count <= 0:
+        raise OSError("Release-Manifest enthält keine Dateien.")
+    if manifest.get("schema_version") == 3 and manifest.get("representation") == "compact":
+        if "files" in manifest:
+            raise OSError("Kompaktes Release-Manifest enthält eine mehrdeutige Dateiliste.")
+        records = _compact_release_records(root)
+        encoded = json.dumps(records, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        if len(records) != count or hashlib.sha256(encoded).hexdigest() != manifest.get("files_sha256"):
+            raise OSError("Kompaktes Release-Manifest stimmt nicht mit Kandidatendateien überein.")
+        return {str(item["path"]): str(item["sha256"]) for item in records}
+    if manifest.get("schema_version") != 2 or "representation" in manifest or "files_sha256" in manifest:
+        raise OSError("Unbekanntes Release-Manifestformat.")
+    items = manifest.get("files")
     if not isinstance(items, list):
         raise OSError("Release-Manifest enthält keine gültige Dateiliste.")
     snapshot: dict[str, str] = {}
     for item in items:
-        relative = PurePosixPath(str(item.get("path", "")))
-        if not safe_member(str(relative)):
-            raise OSError(f"Release-Manifest enthält unsicheren Pfad: {relative}")
-        path = root.joinpath(*relative.parts)
-        if not path.is_file() or path.is_symlink():
-            raise OSError(f"Release-Datei fehlt oder ist ein Link: {relative}")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != str(item.get("sha256", "")):
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+            raise OSError("Ungültiger Release-Dateieintrag.")
+        name = item["path"]
+        relative = PurePosixPath(name)
+        if not safe_member(name) or name != relative.as_posix() or name == "." or name in snapshot:
+            raise OSError(f"Release-Manifest enthält unsicheren oder doppelten Pfad: {name}")
+        actual = _release_record(root, root.joinpath(*relative.parts))
+        if actual != item:
             raise OSError(f"Release-Datei stimmt nicht mit Manifest überein: {relative}")
-        snapshot[str(relative)] = digest
-    if int(manifest.get("file_count", -1)) != len(snapshot):
+        snapshot[name] = str(actual["sha256"])
+    if count != len(snapshot):
         raise OSError("Release-Manifest-Dateizahl stimmt nicht.")
     return snapshot
-
 
 
 _TREE_EXCLUDED_PARTS = {"__pycache__", ".git", ".pytest_cache", ".venv", "visual_actual", "quarantine", "keys", "diagnostics", "actual", "diff"}
@@ -84,12 +137,20 @@ _TREE_EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".pvak", ".coverage"}
 def _candidate_tree_snapshot(root: Path) -> dict[str, str]:
     snapshot: dict[str, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.is_symlink():
-            continue
         relative = path.relative_to(root)
         if any(part in _TREE_EXCLUDED_PARTS for part in relative.parts) or path.suffix in _TREE_EXCLUDED_SUFFIXES:
             continue
-        snapshot[relative.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            # Never follow links; protect the existing link target string.
+            value = "link:" + os.readlink(path)
+        elif stat.S_ISREG(mode):
+            value = "file:" + hashlib.sha256(path.read_bytes()).hexdigest()
+        elif stat.S_ISDIR(mode):
+            continue
+        else:
+            raise OSError(f"Kandidat enthält einen unzulässigen Dateityp: {relative}")
+        snapshot[relative.as_posix()] = f"{mode & 0o7777:o}:{value}"
     return snapshot
 
 def _write_report(path: Path, payload: dict[str, Any]) -> None:

@@ -752,3 +752,119 @@ def test_external_starter_migration_retries_directory_sync(
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _compact_manifest_for(files: dict[str, tuple[bytes, int]]) -> bytes:
+    records = json.loads(_release_manifest(files))["files"]
+    encoded = json.dumps(records, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return json.dumps({
+        "schema_version": 3, "representation": "compact",
+        "file_count": len(records), "files_sha256": hashlib.sha256(encoded).hexdigest(),
+    }).encode("utf-8")
+
+
+@pytest.mark.parametrize("case", ["valid", "content", "mode", "extra", "missing", "link", "extra_link",
+                                  "directory_link", "fifo", "digest", "schema", "ambiguous", "duplicate_key",
+                                  "git_index", "excluded_cache", "duplicate_path", "parent_link"])
+def test_release_manifest_snapshot_compact_and_legacy_guards(tmp_path: Path, case: str) -> None:
+    root = tmp_path / "candidate"
+    root.mkdir()
+    files = {"test.sh": (b"#!/bin/sh\nexit 0\n", 0o755), "nested/version.txt": (b"new", 0o644)}
+    for name, (data, mode) in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        path.chmod(mode)
+    manifest_path = root / "RELEASE_MANIFEST.json"
+    manifest = json.loads(_compact_manifest_for(files))
+    target = root / "nested/version.txt"
+    if case == "content":
+        target.write_bytes(b"bad")
+    elif case == "mode":
+        target.chmod(0o755)
+    elif case == "extra":
+        (root / "unexpected.txt").write_text("extra")
+    elif case == "missing":
+        target.unlink()
+    elif case in {"link", "extra_link", "directory_link", "parent_link"}:
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "version.txt").write_bytes(b"new")
+        if case == "link":
+            target.unlink()
+            target.symlink_to(outside / "version.txt")
+        elif case == "extra_link":
+            (root / "extra.txt").symlink_to(outside / "version.txt")
+        elif case == "directory_link":
+            (root / "external").symlink_to(outside, target_is_directory=True)
+        else:
+            target.unlink()
+            target.parent.rmdir()
+            target.parent.symlink_to(outside, target_is_directory=True)
+            manifest = json.loads(_release_manifest(files))
+    elif case == "fifo":
+        os.mkfifo(root / "unexpected.fifo")
+    elif case == "digest":
+        manifest["files_sha256"] = "0" * 64
+    elif case == "schema":
+        manifest["schema_version"] = 4
+    elif case == "ambiguous":
+        manifest["files"] = []
+    elif case == "git_index":
+        (root / ".git").mkdir()
+        (root / ".git/index").write_bytes(b"invalid index")
+    elif case == "excluded_cache":
+        (root / "__pycache__").mkdir()
+        (root / "__pycache__/module.pyc").write_bytes(b"cache")
+    elif case == "duplicate_path":
+        manifest = json.loads(_release_manifest(files))
+        manifest["files"].append(manifest["files"][0])
+    raw = json.dumps(manifest)
+    if case == "duplicate_key":
+        raw = raw[:-1] + ', "file_count": 2}'
+    manifest_path.write_text(raw)
+    if case in {"valid", "git_index", "excluded_cache"}:
+        assert updates._release_manifest_snapshot(root) == {
+            name: hashlib.sha256(data).hexdigest() for name, (data, _mode) in files.items()
+        }
+    else:
+        with pytest.raises((OSError, ValueError)):
+            updates._release_manifest_snapshot(root)
+
+
+@pytest.mark.parametrize("case", ["success", "mode_mutation", "extra_link", "excluded_cache"])
+def test_real_atomic_compact_update_and_preservation(tmp_path: Path, monkeypatch, case: str) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    monkeypatch.setattr("videobatch_fast.paths.state_dir", lambda: tmp_path / "state")
+    script = b'#!/bin/sh\nset -e\ntest "$(cat version.txt)" = new\n'
+    if case == "mode_mutation":
+        script += b'chmod 600 version.txt\n'
+    elif case == "extra_link":
+        script += b'ln -s version.txt extra.txt\n'
+    elif case == "excluded_cache":
+        script += b'mkdir -p __pycache__\nprintf cache > __pycache__/test.pyc\n'
+    (root / "test.sh").write_bytes(script)
+    (root / "test.sh").chmod(0o755)
+    (root / "version.txt").write_bytes(b"old")
+    (root / "version.txt").chmod(0o644)
+    outside = tmp_path / "original-media.wav"
+    outside.write_bytes(b"outside-original")
+    files = {"test.sh": (script, 0o755), "version.txt": (b"new", 0o644)}
+    package = tmp_path / "local-update.zip"
+    _write_update(package, b"new", _compact_manifest_for(files))
+    result = apply_update_package(package, root, "2.8.1-rc1", timeout=20)
+    assert outside.read_bytes() == b"outside-original"
+    journal = tmp_path / ".install.update_pending.json"
+    if case in {"success", "excluded_cache"}:
+        assert result.success, result.message
+        assert (root / "version.txt").read_bytes() == b"new"
+        assert journal.is_file()
+        assert (Path(result.backup) / "version.txt").read_bytes() == b"old"
+        assert finish_local_update_first_start(root, normal_ui_ready=False) == "restored"
+    else:
+        assert not result.success
+        assert not journal.exists()
+        assert not list(tmp_path.glob("install.backup_*"))
+    assert (root / "version.txt").read_bytes() == b"old"
+    assert (root / "version.txt").stat().st_mode & 0o777 == 0o644
