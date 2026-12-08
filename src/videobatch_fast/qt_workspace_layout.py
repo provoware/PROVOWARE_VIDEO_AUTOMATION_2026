@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton,
-    QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
+    QScrollArea, QStackedWidget, QStyle, QStyleOptionButton, QVBoxLayout, QWidget,
 )
 
 from .project_state import append_project_note, default_project_file, project_notes_file
@@ -279,19 +279,60 @@ def build_workflow_stack(window) -> QStackedWidget:
     return stack
 
 
+class AdaptiveStartButton(QPushButton):
+    """Keep the same action and fit its caption into the actual Qt text area."""
+
+    FULL = "▶ Prüfen && Videos erstellen"
+    SHORT = "▶ Prüfen && Starten"
+    _CAPTIONS = {FULL, SHORT, FULL.replace("&&", "&"), SHORT.replace("&&", "&")}
+
+    def sizeHint(self) -> QSize:
+        hint = super().sizeHint()
+        if self.text() not in self._CAPTIONS:
+            return hint
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = self.SHORT
+        metrics = self.fontMetrics()
+        text_size = QSize(metrics.horizontalAdvance("▶ Prüfen & Starten") + 4, metrics.height())
+        compact = self.style().sizeFromContents(QStyle.ContentsType.CT_PushButton, option, text_size, self)
+        # A long caption must not widen the row and cause repeated reflow.
+        return QSize(compact.width(), hint.height())
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def refresh_caption(self) -> None:
+        if self.text() not in self._CAPTIONS:
+            return
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        available = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
+        required = self.fontMetrics().horizontalAdvance(self.FULL.replace("&&", "&"))
+        # Leave room for the existing focus border to grow by one pixel per side.
+        caption = self.FULL if required + 4 <= available else self.SHORT
+        if self.text() != caption:
+            self.setText(caption)
+        self.setToolTip(self.FULL.replace("&&", "&"))
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self.refresh_caption()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.refresh_caption()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self.refresh_caption()
+
+
 def refresh_primary_action_caption(window) -> None:
-    """Preserve Phase-3 check/start semantics with a complete compact label."""
     start = getattr(window, "start", None)
-    if start is None or start.text() not in {
-        "▶ Prüfen & Videos erstellen", "▶ Prüfen & Starten",
-        "▶ Prüfen && Videos erstellen", "▶ Prüfen && Starten",
-    }:
-        return
-    zoom = getattr(window, "view_scale", None)
-    percent = int(zoom.currentData() or 110) if zoom is not None else 110
-    compact = percent >= 175 and window.width() <= 900
-    # Qt renders && as a literal &, not as an accidental keyboard mnemonic.
-    start.setText("▶ Prüfen && Starten" if compact else "▶ Prüfen && Videos erstellen")
+    if isinstance(start, AdaptiveStartButton):
+        start.refresh_caption()
 
 
 def set_workflow_route(window, route: str) -> None:
@@ -408,7 +449,7 @@ def build_footer(window, outer: QVBoxLayout) -> None:
     window.cancel.setObjectName("danger")
     window.cancel.setAccessibleDescription("Bricht die laufende Verarbeitung kontrolliert ab.")
     window.cancel.setEnabled(False)
-    window.start = QPushButton("▶ Videos erstellen")
+    window.start = AdaptiveStartButton("▶ Videos erstellen")
     window.start.setObjectName("primary")
     window.start.setAccessibleName("Videos erstellen")
     window.start.setAccessibleDescription("Startet die geprüften Video-Aufträge.")
