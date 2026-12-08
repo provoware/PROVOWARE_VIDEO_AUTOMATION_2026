@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-import shutil
 import json
 import re
+import shutil
 from pathlib import Path
 
-from scripts.validate_version_contract import validate
+import pytest
+
+from scripts.validate_version_contract import CURRENT_JSON_FILES, validate
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,18 +17,7 @@ def test_current_version_contract_is_consistent() -> None:
 
 
 def test_version_contract_detects_pyproject_drift(tmp_path: Path) -> None:
-    for relative in (
-        "VERSION.json", "pyproject.toml", "TOOLCHAIN_CONTRACT.json",
-        "VISUAL_INSPECTION_MANIFEST.json", "QUALITY_ENVIRONMENT_STATUS.json",
-    ):
-        target = tmp_path / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT / relative, target)
-    for relative in (
-        "registries/UI_BLUEPRINT.json", "registries/UI_COMPONENT_REGISTRY.json",
-        "registries/VISUAL_INSPECTION_REGISTRY.json", "registries/PLUGIN_APPROVAL_REGISTRY.json",
-        "registries/VISUAL_REGRESSION_REGISTRY.json", "registries/VISUAL_APPROVAL_REGISTRY.json",
-    ):
+    for relative in ("VERSION.json", "pyproject.toml", *CURRENT_JSON_FILES):
         target = tmp_path / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / relative, target)
@@ -35,15 +26,20 @@ def test_version_contract_detects_pyproject_drift(tmp_path: Path) -> None:
     text = re.sub(r'(?m)^version\s*=\s*"[^"]+"', 'version = "0.0.0"', text, count=1)
     pyproject.write_text(text)
     errors = validate(tmp_path)
-    assert any("pyproject.toml" in item for item in errors)
+    assert len(errors) == 1
+    assert "pyproject.toml" in errors[0]
 
 
 def test_unified_contract_id_uses_current_build() -> None:
     build = json.loads((ROOT / "VERSION.json").read_text(encoding="utf-8"))["build"]
-    contract = (ROOT / "TOOLCHAIN_CONTRACT.json").read_text(encoding="utf-8")
+    contract = (ROOT / "config/contracts/TOOLCHAIN_CONTRACT.json").read_text(encoding="utf-8")
     assert build in contract
 
-def test_version_contract_reports_nested_build_fields(tmp_path: Path, monkeypatch) -> None:
+
+@pytest.mark.parametrize("value", [["1.2.3"], {"nested": "1.2.3"}])
+def test_version_contract_reports_nested_build_fields(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: object,
+) -> None:
     """Malformed nested JSON values must be reported, not crash the validator."""
     from scripts import validate_version_contract as module
 
@@ -60,8 +56,7 @@ def test_version_contract_reports_nested_build_fields(tmp_path: Path, monkeypatc
     )
     nested = tmp_path / "registries/NESTED.json"
     nested.parent.mkdir(parents=True)
-    for value in (["1.2.3"], {"nested": "1.2.3"}):
-        nested.write_text(json.dumps({"version": value}), encoding="utf-8")
-        errors = module.validate(tmp_path)
-        assert len(errors) == 1
-        assert "registries/NESTED.json: Buildbezug weicht ab" in errors[0]
+    nested.write_text(json.dumps({"version": value}), encoding="utf-8")
+    errors = module.validate(tmp_path)
+    assert len(errors) == 1
+    assert "registries/NESTED.json: Buildbezug weicht ab" in errors[0]

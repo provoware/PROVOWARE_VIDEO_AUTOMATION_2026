@@ -1,5 +1,11 @@
 # TODO – Stable-Finalisierung 2.8.3-rc24
 
+## PR #326 – Versionsprüfung und reproduzierbarer Kanaltest (08.12.2026)
+
+- [ ] P1 · Versionsvertrag | Verschachtelte JSON-Buildfelder kontrolliert zurückweisen; Regressionstest und kanonische Fixture-Pfade abgleichen | fertig wenn: Versions- und Integrationsprüfungen am endgültigen HEAD erfolgreich sind.
+- [ ] P1 · Kanalvertrag | Vorhandene zeitunabhängige Positivprüfung aus main erhalten und expliziten Negativfall nach Ablauf ergänzen | fertig wenn: gültiger, abgelaufener und falsch gebundener Kanalindex korrekt unterschieden werden.
+- [ ] P0 · Integration | Dateiindex und kompaktes Manifest aus endgültigem Baum verifizieren, Pflicht-CI und Main-Nachkontrolle nachweisen. Keine Stable-Freigabe; reale Kubuntu-/Wayland- und FFmpeg-Abnahme erst am eingefrorenen Endkandidaten.
+
 ## NI-20261102-03 – PR-Konsolidierung (02.11.2026)
 
 **Auftrag:** Geprüfte Änderungen aus #316 (Startsperre), #315 (Pflichtnachweise), #314 (EXIF), #313 (Schnellnotiz) und #320 (Zeitlimit-Standard) im gemeinsamen Zweig `integration/pr313-320-consolidated-20261102` bündeln. Diese Iteration ist **keine Stable-Freigabe**. Der bereits integrierte #318 bleibt unverändert.
