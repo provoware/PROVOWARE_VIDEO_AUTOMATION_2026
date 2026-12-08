@@ -10,6 +10,11 @@
 - [ ] 2026-11-02 | P0 · Abschluss | Integrations-PR konfliktfrei nach main übernehmen, neue main-Prüfungen kontrollieren und erst danach alte PRs mit Integrationsverweis schließen | prüfen: Ausgangs- und Ziel-SHA, 0 verlorene Änderungen, aktueller main-Status | fertig wenn: geprüfte Übernahme und dokumentierte Main-Nachkontrolle vorliegen.
 
 
+## PR #323 – Integrität der Kandidaten-Nachweise (08.12.2026)
+
+- [ ] P1 · Diagnosevertrag | Ungültige JSON-Strukturen, Prüfnamen/-ergebnisse sowie Job-/Run-IDs kontrolliert zurückweisen; Originalnachweise unverändert lassen. Vor Dokumentationsabgleich: 67 Kandidaten-Nachweistests und 26 Release-Vertragstests auf HEAD `2dbb918a1f15e7b90ef5acab4d520c68fd126063` bestanden. Fertig wenn: aktuelle Pflichtprüfungen, Index-/Manifest-Vertrag und Integration nach main bestätigt sind.
+- [ ] P2 · Nachweisgrenze | Positive numerische IDs belegen das Format, nicht die tatsächliche Echtheit externer Prüfläufe. Keine Stable-Freigabe; reale Endabnahme bleibt separat.
+
 ## Aktueller Stand – 31.10.2026
 
 **Bestandsprüfung:** Zum Abschluss des Dokumentations-PRs [#305](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/pull/305) waren **0 offene PRs und 0 Entwürfe** vorhanden. Der bestätigte `main`-Commit lautet `63e0322bce05718fea4bcf59f86a7662c56aa857`; 2/2 nachgelagerte Pflicht-Prüfabläufe waren grün. **Dieses Ergebnis gilt für diesen Commit, nicht automatisch für spätere Änderungen.**

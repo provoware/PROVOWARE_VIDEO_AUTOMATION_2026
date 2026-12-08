@@ -325,14 +325,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "2f5cfd32218a661bf9ea5047944d09085c468d8c",
+      "blob_sha1": "fecd084a08194e6b2e0bf11d5d07eb63ea75906e",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "e762154691ad7a18d92ea67e1b5ef9032170b196",
+      "blob_sha1": "8915c0f6f89307ff3265ab04b054db0a139fbd01",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -563,7 +563,7 @@
       "path": "diagnostics/release_readiness/engine_legacy.py"
     },
     {
-      "blob_sha1": "618d026510890866cddf5155154b338ebe43efdf",
+      "blob_sha1": "a0044ffe9dae9eab5016d07931c1c8f987b961da",
       "category": "diagnostics",
       "lifecycle": "active",
       "mode": "100644",
@@ -598,7 +598,7 @@
       "path": "diagnostics/release_readiness/selftest.py"
     },
     {
-      "blob_sha1": "148ef1f470ec72882561bb8ed24033a3cba90a85",
+      "blob_sha1": "4a25043d747ca22f19fb15cbf3480cbe6250e5b9",
       "category": "diagnostics",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "61fbbf8c2795dde4e24dd2f4b1bc770e1983bb82",
+      "blob_sha1": "e55267080cb630de486aa91d4b47db41b6d50672",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
