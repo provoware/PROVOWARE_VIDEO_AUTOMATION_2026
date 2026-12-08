@@ -685,5 +685,70 @@ def test_external_starter_migration_preserves_predecessor(
             assert not archive.exists()
 
 
+
+@pytest.mark.parametrize("stage", ["before_replace", "after_replace"])
+def test_external_starter_migration_survives_abrupt_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    previous = b"known predecessor fixture"
+    digest = hashlib.sha256(previous).hexdigest()
+    controller.write_bytes(previous)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    worker = """
+import os, sys
+from pathlib import Path
+from unittest.mock import patch
+from videobatch_fast import updates
+real_write = updates._atomic_write
+def terminate(path, data, mode):
+    if sys.argv[3] == 'after_replace':
+        real_write(path, data, mode)
+    os._exit(96)
+with patch.object(updates, '_LEGACY_RESCUE_SHA256', sys.argv[2]):
+    with patch.object(updates, '_atomic_write', side_effect=terminate):
+        updates._ensure_independent_starter(Path(sys.argv[1]))
+"""
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    result = subprocess.run(
+        [sys.executable, "-c", worker, str(root), digest, stage],
+        env=env, timeout=20, capture_output=True, text=True,
+    )
+    assert result.returncode == 96, result.stderr
+    assert archive.read_bytes() == previous
+    assert controller.read_bytes() == (current if stage == "after_replace" else previous)
+    assert root.is_dir() and not (tmp_path / ".install.update_pending.json").exists()
+    monkeypatch.setattr(updates, "_LEGACY_RESCUE_SHA256", digest)
+    assert updates._ensure_independent_starter(root) == wrapper
+    assert controller.read_bytes() == current and archive.read_bytes() == previous
+
+
+def test_external_starter_migration_retries_directory_sync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    previous = b"known predecessor fixture"
+    digest = hashlib.sha256(previous).hexdigest()
+    controller.write_bytes(previous)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    monkeypatch.setattr(updates, "_LEGACY_RESCUE_SHA256", digest)
+    with patch.object(updates, "_fsync_directory", side_effect=OSError(errno.EIO, "sync failure")):
+        with pytest.raises(OSError, match="sync failure"):
+            updates._ensure_independent_starter(root)
+    assert controller.read_bytes() == previous and archive.read_bytes() == previous
+    with patch.object(updates, "_fsync_directory", wraps=updates._fsync_directory) as sync:
+        assert updates._ensure_independent_starter(root) == wrapper
+        sync.assert_called_once_with(tmp_path)
+    assert controller.read_bytes() == current and archive.read_bytes() == previous
+
+
 if __name__ == "__main__":
     unittest.main()

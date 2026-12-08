@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "35c1c18bf65e6495841fff8eb7a143be87736be2",
+      "blob_sha1": "16243b5106f36ed0b6b38684803a411da9a221ab",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -3741,7 +3741,7 @@
       "path": "src/videobatch_fast/update_validation.py"
     },
     {
-      "blob_sha1": "c1d831e21984eb44925bb48d8f835abd674d7dec",
+      "blob_sha1": "bde0e7d0fe6fef36fa2db2f0dd53244869185ec7",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4861,7 +4861,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "0e20973a23bbdd071e780f4d84cdbf532a464eaf",
+      "blob_sha1": "2b7cfbe0a8036bd555ab5c32db1a24bac914924f",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

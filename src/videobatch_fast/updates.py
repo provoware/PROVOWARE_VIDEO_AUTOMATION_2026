@@ -141,9 +141,10 @@ def _migrate_independent_controller(controller: Path, previous: bytes, replaceme
     if _check_starter_file(archive) is None:
         # link fails rather than overwrites if another file already occupies the name.
         os.link(controller, archive, follow_symlinks=False)
-        _fsync_directory(controller.parent)
     if _check_starter_file(archive) != previous or _check_starter_file(controller) != previous:
         raise OSError("Sicherheitsstarter oder Migrationssicherung verändert; Update blockiert.")
+    # Also synchronize on retry: an earlier attempt may have failed after link().
+    _fsync_directory(controller.parent)
     _atomic_write(controller, replacement, 0o700)
 
 
