@@ -13,7 +13,9 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QToolButton
+from PySide6.QtWidgets import (
+    QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QStyleOptionComboBox, QToolButton,
+)
 
 from videobatch_fast.qt_phase3 import VideoBatchQtPhase3Window
 
@@ -34,6 +36,18 @@ def start_caption_metrics(button: QPushButton) -> dict[str, int | str]:
         "available_px": available,
         "text_px": metrics.horizontalAdvance(button.text().replace("&&", "&")),
         "full_text_px": metrics.horizontalAdvance("▶ Prüfen & Videos erstellen"),
+    }
+
+
+def vertical_metrics(window: VideoBatchQtPhase3Window) -> dict[str, int]:
+    return {
+        "workspace_px": window.workflow_stack.height(),
+        "outer_spacing_px": window.centralWidget().layout().spacing(),
+        "menu_px": window.compact_menu.height(),
+        "menu_font_px": window.compact_menu.fontMetrics().height(),
+        "zoom_px": window.view_scale.height(),
+        "zoom_font_px": window.view_scale.fontMetrics().height(),
+        "footer_px": window.action_footer_scroll.height(),
     }
 
 
@@ -90,6 +104,38 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
     route = getattr(window, "_active_workflow_route", "")
     if route != "effects" and window.settings_view.isVisibleTo(window):
         problems.append("Ausgabeeinstellungen verdecken eine andere Arbeitsseite")
+    constrained = width <= 900 and height <= 700 and int(window.view_scale.currentData() or 100) >= 175
+    expected_spacing = 3 if constrained else 5
+    if window.centralWidget().layout().spacing() != expected_spacing:
+        problems.append("Vertikaler Layoutabstand nicht an Fenstergröße angepasst")
+    if constrained:
+        menu_option = QStyleOptionButton()
+        window.compact_menu.initStyleOption(menu_option)
+        menu_rect = window.compact_menu.style().subElementRect(
+            QStyle.SubElement.SE_PushButtonContents, menu_option, window.compact_menu,
+        )
+        combo_option = QStyleOptionComboBox()
+        window.view_scale.initStyleOption(combo_option)
+        combo_rect = window.view_scale.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox, combo_option,
+            QStyle.SubControl.SC_ComboBoxEditField, window.view_scale,
+        )
+        for name, control, rect in (
+            ("Menü", window.compact_menu, menu_rect),
+            ("Schriftwahl", window.view_scale, combo_rect),
+        ):
+            if not control.isVisibleTo(window) or rect.height() + 2 < control.fontMetrics().height():
+                problems.append(f"Kompakter Kopf: {name} nicht vollständig lesbar")
+            if control.height() > control.fontMetrics().height() + 22:
+                problems.append(f"Kompakter Kopf: {name} beansprucht zu viel Höhe")
+        if route == "queue":
+            if window.workflow_stack.height() < 155:
+                problems.append(f"Produktionsarbeitsraum zu klein: {window.workflow_stack.height()}px")
+            for control in (window.start, window.cancel, window.progress, window.job_progress, window.next_step):
+                if not control.isVisibleTo(window):
+                    problems.append(f"Bedienelement im Kompaktmodus fehlt: {control.accessibleName()}")
+    elif window.compact_menu.styleSheet() or window.view_scale.styleSheet():
+        problems.append("Kompakte Kopfgestaltung nach Größenwechsel nicht zurückgesetzt")
     if route == "queue":
         if not window.start.isVisibleTo(window):
             problems.append("Produktionsstart unsichtbar")
@@ -173,6 +219,7 @@ def run(output: Path) -> int:
                             "page": route, "image": image.name,
                             "status": "failed" if issues else "passed", "findings": issues,
                             "start_caption": start_caption_metrics(window.start) if index == 2 else None,
+                            "vertical_layout": vertical_metrics(window),
                         })
         finally:
             window.close()

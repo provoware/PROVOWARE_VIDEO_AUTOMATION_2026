@@ -325,14 +325,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "9eb40fe27b81aa62a0e3210cec621854080c72bc",
+      "blob_sha1": "59986f0a7356f6d72c51adb6393371f23beafe60",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "7950e9d1d1e98af3d8bd6a7462ff87f5e7724b13",
+      "blob_sha1": "d47f1fba855bf371f087084828e7f9eade75bdcb",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "d70b1d24ab2ba8c8be5c0de94fcf777f138cc499",
+      "blob_sha1": "8a0b378962d423b3b6f8afc58250961fb79555fe",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -3321,7 +3321,7 @@
       "path": "src/videobatch_fast/qt_legacy_settings.py"
     },
     {
-      "blob_sha1": "5a7d52f09bf9c9ea222c1d5df511588da50ee93a",
+      "blob_sha1": "ad963a13434b98a954b840f87b5370163aacaadd",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4007,7 +4007,7 @@
       "path": "tests/qt_phase2_smoke.py"
     },
     {
-      "blob_sha1": "08e50dc6de53b2c7f417d76ad27d593fda7f3f01",
+      "blob_sha1": "b26782edf866557dcba054bcc823ed21d7834a0c",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
