@@ -13,6 +13,8 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from videobatch_fast.safe_io import SafeIoError
 from videobatch_fast.updates import (
     _fsync_directory,
@@ -554,6 +556,62 @@ with patch.object(updater, '_write_report', side_effect=terminate_after_marker):
             self.assertEqual((install / "STARTEN.sh").read_bytes(), old_shell)
             self.assertEqual((root / "old_started.txt").read_text(), "safe")
             self.assertFalse((root / ".install.update_pending.json").exists())
+
+
+
+@pytest.mark.parametrize("case", ["unconfirmed_zero", "missing_backup", "confirmed", "nonzero", "normal"])
+def test_independent_first_start_requires_confirmed_backup_and_ui_ready(tmp_path: Path, case: str) -> None:
+    rescue = Path(__file__).resolve().parents[1] / "scripts" / "local_update_rescue.py"
+    root = tmp_path / "install"
+    backup = tmp_path / "install.backup_previous"
+    for directory in (root, backup):
+        (directory / "scripts").mkdir(parents=True)
+    (root / "version.txt").write_text("new")
+    (backup / "version.txt").write_text("old")
+    (backup / "scripts/debug_launcher.py").write_text(
+        "from pathlib import Path\nPath('old-started').write_text('yes')\n"
+    )
+    journal = tmp_path / ".install.update_pending.json"
+    info = backup.stat()
+    if case != "normal":
+        journal.write_text(json.dumps({
+            "schema_version": 1,
+            "install_root": str(root),
+            "candidate": str(tmp_path / ".videobatch_update_test/candidate"),
+            "backup": str(backup),
+            "phase": "awaiting_first_start",
+            "old_device": info.st_dev,
+            "old_inode": info.st_ino,
+        }))
+    code = "from pathlib import Path\nPath('new-started').write_text('yes')\n"
+    if case == "confirmed":
+        code += f"Path({str(journal)!r}).unlink()\n"
+    if case == "nonzero":
+        code += "raise SystemExit(57)\n"
+    (root / "scripts/debug_launcher.py").write_text(code)
+    if case == "missing_backup":
+        backup.rename(tmp_path / "unrecognized")
+    process = subprocess.run(
+        [sys.executable, str(rescue), str(root)],
+        capture_output=True, text=True, timeout=20,
+    )
+    if case in ("unconfirmed_zero", "nonzero"):
+        assert process.returncode == 0, process.stderr
+        assert (root / "version.txt").read_text() == "old"
+        assert (root / "old-started").is_file()
+        assert (backup / "version.txt").read_text() == "new"
+        assert not journal.exists()
+    elif case == "missing_backup":
+        assert process.returncode == 78
+        assert not (root / "new-started").exists()
+        assert journal.is_file()
+        assert (tmp_path / "unrecognized/version.txt").read_text() == "old"
+    else:
+        assert process.returncode == 0, process.stderr
+        assert (root / "new-started").exists()
+        assert (root / "version.txt").read_text() == "new"
+        assert (backup / "version.txt").read_text() == "old"
+        assert not journal.exists()
 
 
 if __name__ == "__main__":

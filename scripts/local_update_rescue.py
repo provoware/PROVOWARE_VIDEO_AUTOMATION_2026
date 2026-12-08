@@ -77,18 +77,21 @@ def _restore(root: Path, *, failed_boot: bool = False) -> bool:
         journal.unlink()
         _sync(journal.parent)
         return False
-    if record.get("phase") == "awaiting_first_start" and not failed_boot:
-        return False
+    old_locations = []
     for candidate in (Path(str(record["candidate"])), Path(str(record["backup"]))):
         if not candidate.is_dir() or candidate.is_symlink():
             continue
         info = candidate.stat()
         if (info.st_dev, info.st_ino) == old_id:
-            _exchange(root, candidate)
-            journal.unlink()
-            _sync(journal.parent)
-            return True
-    raise RuntimeError("Vorversion nicht zweifelsfrei auffindbar: kein riskanter Rückfall")
+            old_locations.append(candidate)
+    if len(old_locations) != 1:
+        raise RuntimeError("Vorversion nicht zweifelsfrei auffindbar: kein riskanter Rückfall")
+    if record.get("phase") == "awaiting_first_start" and not failed_boot:
+        return False
+    _exchange(root, old_locations[0])
+    journal.unlink()
+    _sync(journal.parent)
+    return True
 
 
 def _start(root: Path, args: list[str], *, retry: bool = False) -> int:
@@ -121,13 +124,12 @@ def main(argv: list[str] | None = None) -> int:
         _restore(root)
         awaiting = _read(root) is not None
         code = _start(root, args[1:])
-        if code == 0:
-            # Der echte Debug-Starter bestätigt UI_READY und entfernt das Journal.
-            # Ein defektes Programm, das nur 0 zurückgibt, bestätigt KEIN Update.
-            return 0 if not awaiting or _read(root) is None else 78
-        if awaiting and _read(root) is not None and _restore(root, failed_boot=True):
-            print("VideoBatch: Defekter neuer Starter; bestätigte Vorversion wiederhergestellt.", flush=True)
-            return _start(root, args[1:], retry=True)
+        # Auch Exitcode 0 ohne UI_READY-Bestätigung verlangt einen Rückfall.
+        if awaiting and _read(root) is not None:
+            if _restore(root, failed_boot=True):
+                print("VideoBatch: Defekter neuer Starter; bestätigte Vorversion wiederhergestellt.", flush=True)
+                return _start(root, args[1:], retry=True)
+            return 78
         return code
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         print(f"VideoBatch: Unabhängiger Start blockiert: {exc}", file=sys.stderr)

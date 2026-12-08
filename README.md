@@ -133,7 +133,7 @@ Bewahre eine **Sicherungskopie der Quelldateien und wichtiger Projektdateien** a
 
 **Bei einem Startfehler:** Terminalmeldung vollständig lesen, Projektordner und Entpackung prüfen und die [Fehlerbehebung](docs/manuals/ERROR_HANDLING.md) verwenden. **Kein `sudo`, kein `chmod -R 777` und keine pauschalen Löschaktionen.**
 
-**Bei einem fehlgeschlagenen Update:** Die [Update-Anleitung](docs/manuals/UPDATE_SYSTEM.md) erklärt die vorhandene Sicherungs- und Rückfallstrategie. Vor einer Stable-Freigabe sind Online-/Teilupdates nicht als normaler Benutzerweg freigegeben.
+**Bei einem fehlgeschlagenen Update:** Die [Update-Anleitung](docs/manuals/UPDATE_SYSTEM.md) erklärt die vorhandene Sicherungs- und Rückfallstrategie. Der unabhängige Sicherheitsstarter muss vor dem Erststart eine eindeutig identifizierte Vorversion vorfinden; ein Ende ohne UI_READY darf ein Update nicht bestätigen. Die Migration bereits vorhandener externer Starter und der vollständige Rückfallnachweis sind noch offen (Issue #255). Vor einer Stable-Freigabe sind Online-/Teilupdates nicht als normaler Benutzerweg freigegeben.
 
 ---
 

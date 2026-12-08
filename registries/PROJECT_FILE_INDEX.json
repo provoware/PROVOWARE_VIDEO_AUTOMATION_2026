@@ -325,7 +325,7 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "5da7a3ae6118c7639f6f57f0a4ab7df643b06ee5",
+      "blob_sha1": "0b9ed9891b784d0ba6f0fcb65ae6cbeea95b18b4",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "cd5c630b36e6a03c7567bd13500325a58bc81903",
+      "blob_sha1": "2823a369ef74849fbeafb2a268ed69c4275c9ba1",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -2327,7 +2327,7 @@
       "path": "scripts/live_desktop_gate.py"
     },
     {
-      "blob_sha1": "fa9b2ddf0001f1b56210c9de76cdc25a3c271e14",
+      "blob_sha1": "9e864f324435e342cb380223b220a22f33c72f5c",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -4861,7 +4861,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "51c9f42c8d0b1c2d02b9487a06de7c696ee62313",
+      "blob_sha1": "70009b502470a9b4f3ad4ddb22364d38d2069102",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
