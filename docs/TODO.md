@@ -1,10 +1,20 @@
 # TODO – Stable-Finalisierung 2.8.3-rc24
 
+## NI-20261208-01 – Gesicherte Restentwicklung vor persönlicher Endabnahme
+
+- [x] P0 · Checkpoint | `checkpoint/2026-12-08-rc24-post-pr323-326` zeigt auf `be220243f55881968d1f55b8cadac37e069a20e5`; beide PRs integriert, 0 offene PRs, 5/5 reguläre Main-Checks, 678 Indexeinträge ohne Drift.
+- [ ] P0 · #255 | Lokaler Update-Rückfall: atomarer Verzeichnistausch, Journal und externer Starter sind vorhanden. Reproduzierter Restfehler: Exitcode 0 ohne UI_READY ließ neuen Stand aktiv; fehlende bestätigte Sicherung blockierte den Start nicht vorab. Isolierter Unterprozesstest mit SHA-identischem alten Starter: 2 Fehler / 3 bestanden; korrigierter Starter: 5/5 bestanden. Produktpatch und Regression in bestehender Testdatei; erster PR-HEAD `379be1c9d9e02120030ef5ddcc43a54ca8bdfb23` 12/12 CI-Checks und 258 Kernregressionen bestanden. Gemeinsame neue Migration und Integration offen.
+- [ ] P0 · #255 | Kontrollierte Migration des exakt bekannten Vorgänger-Controllers (SHA-256), dauerhafter Hardlink der Altdatei vor atomarem Austausch, unbekannte Controller/Wrapper/Archive, Links und offene Transaktionen blockieren. Zwölf Regressionen für Migration, Wiederholung, Fremddateien, Datenträgerfehler, erneute Verzeichnissynchronisation und echte Prozessabbrüche vor/nach Austausch ergänzt; CI ausstehend. Alt-Updater kann sich nicht selbst migrieren: geprüftes Vollpaket als Übergangsweg, keine erzwungenen Teilupdates. Vollständige Abbruch-/Datenträgerfehler- und Wiederanlaufprüfung bleibt bis zum Nachweis offen.
+- [ ] P0 · #254 | 42 technische Größen-/Zoomfälle und 126 Aufnahmen am integrierten Stand nachgewiesen; vollständige Bildauswertung und gezielte Korrekturen offen. Physische Abnahme separat erst am Ende.
+- [ ] P1 · #257/#262/#256 | Historische Aufgaben einzeln gegen aktuelle Code- und CI-Nachweise abgleichen; Raster und Legacy-Adapter nur mit funktionsgleichen Regressionen bearbeiten; Dokumentation und Nachweise synchron halten.
+- [ ] P2 · #258, #317 und Dashboard-Masteraufträge #233/#234/#235/#238 | Überschneidungen, vorhandene Umsetzung und verbleibende Funktionslücken verifizieren. Optionale Erweiterungen erst nach P0; keine Aufgabe ohne Nachweis schließen.
+- [ ] Abschluss | Nach sämtlichen vereinbarten Entwicklungsaufgaben technische Gesamtprüfung, Kandidaten-Freeze, danach persönliche Kubuntu-/Wayland-Sicht- und Medienabnahme. Kein automatischer Stable-Release.
+
 ## PR #326 – Versionsprüfung und reproduzierbarer Kanaltest (08.12.2026)
 
-- [x] P1 · Versionsvertrag | Verschachtelte JSON-Buildfelder kontrolliert zurückweisen; Regressionstest und kanonische Fixture-Pfade abgleichen | Nachweis: zwei gezielte lokale Pytest-Fälle mit bytegenauem Produkt- und Testblob; vorheriger PR-HEAD `a320f0b9f8c3c8b7644722556694fdc9f908d972` 12/12 CI-Checks erfolgreich. Gemeinsame Integration separat offen.
+- [x] P1 · Versionsvertrag | Verschachtelte JSON-Buildfelder kontrolliert zurückweisen; Regressionstest und kanonische Fixture-Pfade abgleichen | Nachweis: zwei gezielte lokale Pytest-Fälle mit bytegenauem Produkt- und Testblob; vorheriger PR-HEAD `a320f0b9f8c3c8b7644722556694fdc9f908d972` 12/12 CI-Checks erfolgreich. Gemeinsame Integration am 08.12.2026 nachgewiesen (siehe Abschluss unten).
 - [x] P1 · Kanalvertrag | Vorhandene zeitunabhängige Positivprüfung aus main erhalten und expliziten Negativfall nach Ablauf ergänzen | Nachweis: 253 Kernregressionen am vorherigen PR-HEAD `a320f0b9f8c3c8b7644722556694fdc9f908d972` bestanden, einschließlich Kanalvertrag.
-- [ ] P0 · Integration | Dateiindex und kompaktes Manifest aus endgültigem Baum verifizieren, Pflicht-CI und Main-Nachkontrolle nachweisen. Keine Stable-Freigabe; reale Kubuntu-/Wayland- und FFmpeg-Abnahme erst am eingefrorenen Endkandidaten.
+- [x] P0 · Integration | #326 per Squash-Merge in `be220243f55881968d1f55b8cadac37e069a20e5` integriert; 12/12 PR-Checks, 5/5 reguläre Main-Checks, identischer Git-Baum und 678 Indexeinträge ohne Abweichung. Keine Stable-Freigabe; persönliche Endabnahme bleibt offen.
 
 ## NI-20261102-03 – PR-Konsolidierung (02.11.2026)
 

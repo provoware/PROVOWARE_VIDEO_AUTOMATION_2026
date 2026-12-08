@@ -325,14 +325,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "5da7a3ae6118c7639f6f57f0a4ab7df643b06ee5",
+      "blob_sha1": "79e9c915916ca43e1f9fb7cc85a3d422b06b7616",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "a8179dc215c2c6c93c6a35e5bf45279117db2478",
+      "blob_sha1": "f0dc01f6d809723c1c7abb12d2aa6f1afcbf94fa",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "cd5c630b36e6a03c7567bd13500325a58bc81903",
+      "blob_sha1": "16243b5106f36ed0b6b38684803a411da9a221ab",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -1634,7 +1634,7 @@
       "path": "docs/manuals/ERROR_HANDLING.md"
     },
     {
-      "blob_sha1": "ac569e1de1479d44b213be1c16ee8d453e448b39",
+      "blob_sha1": "b5aac71cd03f204d62ddf3c3ad15e8d93428e085",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -2327,7 +2327,7 @@
       "path": "scripts/live_desktop_gate.py"
     },
     {
-      "blob_sha1": "fa9b2ddf0001f1b56210c9de76cdc25a3c271e14",
+      "blob_sha1": "9e864f324435e342cb380223b220a22f33c72f5c",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -3741,7 +3741,7 @@
       "path": "src/videobatch_fast/update_validation.py"
     },
     {
-      "blob_sha1": "6e536c1d281af359977be750fc611a294f6f82c9",
+      "blob_sha1": "bde0e7d0fe6fef36fa2db2f0dd53244869185ec7",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4861,7 +4861,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "51c9f42c8d0b1c2d02b9487a06de7c696ee62313",
+      "blob_sha1": "2b7cfbe0a8036bd555ab5c32db1a24bac914924f",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

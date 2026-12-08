@@ -13,7 +13,10 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from videobatch_fast.safe_io import SafeIoError
+from videobatch_fast import updates
 from videobatch_fast.updates import (
     _fsync_directory,
     apply_update_package,
@@ -554,6 +557,197 @@ with patch.object(updater, '_write_report', side_effect=terminate_after_marker):
             self.assertEqual((install / "STARTEN.sh").read_bytes(), old_shell)
             self.assertEqual((root / "old_started.txt").read_text(), "safe")
             self.assertFalse((root / ".install.update_pending.json").exists())
+
+
+
+@pytest.mark.parametrize("case", ["unconfirmed_zero", "missing_backup", "confirmed", "nonzero", "normal"])
+def test_independent_first_start_requires_confirmed_backup_and_ui_ready(tmp_path: Path, case: str) -> None:
+    rescue = Path(__file__).resolve().parents[1] / "scripts" / "local_update_rescue.py"
+    root = tmp_path / "install"
+    backup = tmp_path / "install.backup_previous"
+    for directory in (root, backup):
+        (directory / "scripts").mkdir(parents=True)
+    (root / "version.txt").write_text("new")
+    (backup / "version.txt").write_text("old")
+    (backup / "scripts/debug_launcher.py").write_text(
+        "from pathlib import Path\nPath('old-started').write_text('yes')\n"
+    )
+    journal = tmp_path / ".install.update_pending.json"
+    info = backup.stat()
+    if case != "normal":
+        journal.write_text(json.dumps({
+            "schema_version": 1,
+            "install_root": str(root),
+            "candidate": str(tmp_path / ".videobatch_update_test/candidate"),
+            "backup": str(backup),
+            "phase": "awaiting_first_start",
+            "old_device": info.st_dev,
+            "old_inode": info.st_ino,
+        }))
+    code = "from pathlib import Path\nPath('new-started').write_text('yes')\n"
+    if case == "confirmed":
+        code += f"Path({str(journal)!r}).unlink()\n"
+    if case == "nonzero":
+        code += "raise SystemExit(57)\n"
+    (root / "scripts/debug_launcher.py").write_text(code)
+    if case == "missing_backup":
+        backup.rename(tmp_path / "unrecognized")
+    process = subprocess.run(
+        [sys.executable, str(rescue), str(root)],
+        capture_output=True, text=True, timeout=20,
+    )
+    if case in ("unconfirmed_zero", "nonzero"):
+        assert process.returncode == 0, process.stderr
+        assert (root / "version.txt").read_text() == "old"
+        assert (root / "old-started").is_file()
+        assert (backup / "version.txt").read_text() == "new"
+        assert not journal.exists()
+    elif case == "missing_backup":
+        assert process.returncode == 78
+        assert not (root / "new-started").exists()
+        assert journal.is_file()
+        assert (tmp_path / "unrecognized/version.txt").read_text() == "old"
+    else:
+        assert process.returncode == 0, process.stderr
+        assert (root / "new-started").exists()
+        assert (root / "version.txt").read_text() == "new"
+        assert (backup / "version.txt").read_text() == "old"
+        assert not journal.exists()
+
+
+
+@pytest.mark.parametrize("case", [
+    "known", "already_current", "unknown", "bad_wrapper", "bad_archive",
+    "symlink", "pending", "full_disk", "after_replace",
+])
+def test_external_starter_migration_preserves_predecessor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    previous = b"known predecessor fixture"
+    digest = hashlib.sha256(previous).hexdigest()
+    monkeypatch.setattr(updates, "_LEGACY_RESCUE_SHA256", digest)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    if case != "already_current":
+        controller.write_bytes(previous if case != "unknown" else b"custom")
+    if case == "bad_wrapper":
+        wrapper.write_bytes(b"custom wrapper")
+    if case == "bad_archive":
+        archive.write_bytes(b"unrelated backup")
+    if case == "symlink":
+        controller.unlink()
+        target = tmp_path / "external"
+        target.write_bytes(previous)
+        controller.symlink_to(target)
+    if case == "pending":
+        (tmp_path / ".install.update_pending.json").write_text("{}")
+    real_write = updates._atomic_write
+
+    def fail_write(path: Path, data: bytes, mode: int) -> None:
+        if case == "after_replace":
+            real_write(path, data, mode)
+        raise OSError(errno.ENOSPC, "simulated storage failure")
+
+    if case in ("full_disk", "after_replace"):
+        with monkeypatch.context() as context:
+            context.setattr(updates, "_atomic_write", fail_write)
+            with pytest.raises(OSError, match="storage failure"):
+                updates._ensure_independent_starter(root)
+        assert archive.read_bytes() == previous
+        assert controller.read_bytes() == (current if case == "after_replace" else previous)
+        assert updates._ensure_independent_starter(root) == wrapper
+        assert controller.read_bytes() == current
+        assert archive.read_bytes() == previous
+    elif case in ("unknown", "bad_wrapper", "bad_archive", "symlink", "pending"):
+        with pytest.raises(OSError):
+            updates._ensure_independent_starter(root)
+        assert controller.read_bytes() == (b"custom" if case == "unknown" else previous)
+        if case == "bad_archive":
+            assert archive.read_bytes() == b"unrelated backup"
+        else:
+            assert not archive.exists()
+        if case == "symlink":
+            assert controller.is_symlink() and target.read_bytes() == previous
+        if case == "bad_wrapper":
+            assert wrapper.read_bytes() == b"custom wrapper"
+    else:
+        assert updates._ensure_independent_starter(root) == wrapper
+        assert controller.read_bytes() == current
+        if case == "known":
+            assert archive.read_bytes() == previous
+            assert updates._ensure_independent_starter(root) == wrapper
+            assert archive.read_bytes() == previous
+        else:
+            assert not archive.exists()
+
+
+
+@pytest.mark.parametrize("stage", ["before_replace", "after_replace"])
+def test_external_starter_migration_survives_abrupt_exit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    previous = b"known predecessor fixture"
+    digest = hashlib.sha256(previous).hexdigest()
+    controller.write_bytes(previous)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    worker = """
+import os, sys
+from pathlib import Path
+from unittest.mock import patch
+from videobatch_fast import updates
+real_write = updates._atomic_write
+def terminate(path, data, mode):
+    if sys.argv[3] == 'after_replace':
+        real_write(path, data, mode)
+    os._exit(96)
+with patch.object(updates, '_LEGACY_RESCUE_SHA256', sys.argv[2]):
+    with patch.object(updates, '_atomic_write', side_effect=terminate):
+        updates._ensure_independent_starter(Path(sys.argv[1]))
+"""
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    result = subprocess.run(
+        [sys.executable, "-c", worker, str(root), digest, stage],
+        env=env, timeout=20, capture_output=True, text=True,
+    )
+    assert result.returncode == 96, result.stderr
+    assert archive.read_bytes() == previous
+    assert controller.read_bytes() == (current if stage == "after_replace" else previous)
+    assert root.is_dir() and not (tmp_path / ".install.update_pending.json").exists()
+    monkeypatch.setattr(updates, "_LEGACY_RESCUE_SHA256", digest)
+    assert updates._ensure_independent_starter(root) == wrapper
+    assert controller.read_bytes() == current and archive.read_bytes() == previous
+
+
+def test_external_starter_migration_retries_directory_sync(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    previous = b"known predecessor fixture"
+    digest = hashlib.sha256(previous).hexdigest()
+    controller.write_bytes(previous)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    monkeypatch.setattr(updates, "_LEGACY_RESCUE_SHA256", digest)
+    with patch.object(updates, "_fsync_directory", side_effect=OSError(errno.EIO, "sync failure")):
+        with pytest.raises(OSError, match="sync failure"):
+            updates._ensure_independent_starter(root)
+    assert controller.read_bytes() == previous and archive.read_bytes() == previous
+    with patch.object(updates, "_fsync_directory", wraps=updates._fsync_directory) as sync:
+        assert updates._ensure_independent_starter(root) == wrapper
+        sync.assert_called_once_with(tmp_path)
+    assert controller.read_bytes() == current and archive.read_bytes() == previous
 
 
 if __name__ == "__main__":

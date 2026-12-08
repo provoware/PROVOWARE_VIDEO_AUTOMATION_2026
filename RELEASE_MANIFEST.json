@@ -2,7 +2,7 @@
   "build": "2.8.3-rc24",
   "channel": "rc",
   "file_count": 560,
-  "files_sha256": "1bd01f78bd162e763d1c68ab4a9ba86a525f14343ee0c498aeb462c86cb5cb39",
+  "files_sha256": "507be1e15505d1cfb2808b5c6141b61c6efa41c486afaddaf92aa4b591706eef",
   "name": "provoware - videoautomation - 2026",
   "representation": "compact",
   "schema_version": 3,
