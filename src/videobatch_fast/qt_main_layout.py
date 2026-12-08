@@ -261,6 +261,17 @@ def build_main_ui(window) -> None:
         # A compact title keeps all original font choices for the WORK controls;
         # only the decorative brand loses excess height on tiny screens.
         small_large = value >= 175 and window.width() <= 900
+        # A short viewport needs the selected font, not a second scaling of
+        # the header's decorative padding. Keep the primary actions intact.
+        compact_height = small_large and window.height() <= 700
+        for control in (window.compact_menu, window.view_scale):
+            style = (
+                f"min-height: {max(34, control.fontMetrics().height())}px; "
+                "padding-top: 4px; padding-bottom: 4px;"
+                if compact_height else ""
+            )
+            if control.styleSheet() != style:
+                control.setStyleSheet(style)
         refresh_primary_action_caption(window)
         # The persistent next-step hint must show more than one line at 800x600.
         # It remains visible while the workflow itself can scroll vertically.
