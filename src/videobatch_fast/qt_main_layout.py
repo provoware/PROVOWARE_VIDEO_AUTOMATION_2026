@@ -264,6 +264,10 @@ def build_main_ui(window) -> None:
         # A short viewport needs the selected font, not a second scaling of
         # the header's decorative padding. Keep the primary actions intact.
         compact_height = small_large and window.height() <= 700
+        # The measured 200% production viewport was 153px with a 155px
+        # requirement. Reclaim decorative gaps, not readable text or controls.
+        outer.setSpacing(3 if compact_height else 5)
+        header.setVerticalSpacing(3 if compact_height else 5)
         for control in (window.compact_menu, window.view_scale):
             style = (
                 f"min-height: {max(34, control.fontMetrics().height())}px; "

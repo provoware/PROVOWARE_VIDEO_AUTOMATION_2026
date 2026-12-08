@@ -42,6 +42,7 @@ def start_caption_metrics(button: QPushButton) -> dict[str, int | str]:
 def vertical_metrics(window: VideoBatchQtPhase3Window) -> dict[str, int]:
     return {
         "workspace_px": window.workflow_stack.height(),
+        "outer_spacing_px": window.centralWidget().layout().spacing(),
         "menu_px": window.compact_menu.height(),
         "menu_font_px": window.compact_menu.fontMetrics().height(),
         "zoom_px": window.view_scale.height(),
@@ -104,6 +105,9 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
     if route != "effects" and window.settings_view.isVisibleTo(window):
         problems.append("Ausgabeeinstellungen verdecken eine andere Arbeitsseite")
     constrained = width <= 900 and height <= 700 and int(window.view_scale.currentData() or 100) >= 175
+    expected_spacing = 3 if constrained else 5
+    if window.centralWidget().layout().spacing() != expected_spacing:
+        problems.append("Vertikaler Layoutabstand nicht an Fenstergröße angepasst")
     if constrained:
         menu_option = QStyleOptionButton()
         window.compact_menu.initStyleOption(menu_option)
