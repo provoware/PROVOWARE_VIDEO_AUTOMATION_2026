@@ -2,8 +2,8 @@
 
 ## PR #326 – Versionsprüfung und reproduzierbarer Kanaltest (08.12.2026)
 
-- [ ] P1 · Versionsvertrag | Verschachtelte JSON-Buildfelder kontrolliert zurückweisen; Regressionstest und kanonische Fixture-Pfade abgleichen | fertig wenn: Versions- und Integrationsprüfungen am endgültigen HEAD erfolgreich sind.
-- [ ] P1 · Kanalvertrag | Vorhandene zeitunabhängige Positivprüfung aus main erhalten und expliziten Negativfall nach Ablauf ergänzen | fertig wenn: gültiger, abgelaufener und falsch gebundener Kanalindex korrekt unterschieden werden.
+- [x] P1 · Versionsvertrag | Verschachtelte JSON-Buildfelder kontrolliert zurückweisen; Regressionstest und kanonische Fixture-Pfade abgleichen | Nachweis: zwei gezielte lokale Pytest-Fälle mit bytegenauem Produkt- und Testblob; vorheriger PR-HEAD `a320f0b9f8c3c8b7644722556694fdc9f908d972` 12/12 CI-Checks erfolgreich. Gemeinsame Integration separat offen.
+- [x] P1 · Kanalvertrag | Vorhandene zeitunabhängige Positivprüfung aus main erhalten und expliziten Negativfall nach Ablauf ergänzen | Nachweis: 253 Kernregressionen am vorherigen PR-HEAD `a320f0b9f8c3c8b7644722556694fdc9f908d972` bestanden, einschließlich Kanalvertrag.
 - [ ] P0 · Integration | Dateiindex und kompaktes Manifest aus endgültigem Baum verifizieren, Pflicht-CI und Main-Nachkontrolle nachweisen. Keine Stable-Freigabe; reale Kubuntu-/Wayland- und FFmpeg-Abnahme erst am eingefrorenen Endkandidaten.
 
 ## NI-20261102-03 – PR-Konsolidierung (02.11.2026)
@@ -15,6 +15,11 @@
 - [ ] 2026-11-02 | P0 · Nachweise | PROJECT_FILE_INDEX.json und RELEASE_MANIFEST.json ausschließlich aus dem gemeinsamen endgültigen Dateibaum erneuern | prüfen: Index --check --git-index, Manifest --check --json, Release contract sync, Fresh-extract, Qt-Core | fertig wenn: alle passenden aktuellen Pflichtprüfungen auf demselben unveränderten Commit grün sind.
 - [ ] 2026-11-02 | P0 · Abschluss | Integrations-PR konfliktfrei nach main übernehmen, neue main-Prüfungen kontrollieren und erst danach alte PRs mit Integrationsverweis schließen | prüfen: Ausgangs- und Ziel-SHA, 0 verlorene Änderungen, aktueller main-Status | fertig wenn: geprüfte Übernahme und dokumentierte Main-Nachkontrolle vorliegen.
 
+
+## PR #323 – Integrität der Kandidaten-Nachweise (08.12.2026)
+
+- [x] P1 · Diagnosevertrag | Ungültige JSON-Strukturen, Prüfnamen/-ergebnisse sowie Job-/Run-IDs kontrolliert zurückweisen; Originalnachweise unverändert lassen. Vor Dokumentationsabgleich: 67 Kandidaten-Nachweistests und 26 Release-Vertragstests auf HEAD `2dbb918a1f15e7b90ef5acab4d520c68fd126063` bestanden. Abgeschlossen: 12/12 PR-Checks am HEAD `6171003ebae0ae7299844f4681b41947c0a72a61`; Squash-Merge `1b460262e1a59e0f6ba28e02e513e7b56bc0fb19` mit identischem Git-Baum und 5/5 grünen Main-Checks. Offene PRs 2 → 1.
+- [ ] P2 · Nachweisgrenze | Positive numerische IDs belegen das Format, nicht die tatsächliche Echtheit externer Prüfläufe. Keine Stable-Freigabe; reale Endabnahme bleibt separat.
 
 ## Aktueller Stand – 31.10.2026
 

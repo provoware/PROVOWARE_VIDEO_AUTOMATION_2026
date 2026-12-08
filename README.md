@@ -248,6 +248,10 @@ Dort findest du zusätzliche Werkzeuge und die **Schnellnotiz**. Sie ist praktis
 
 ### Prüfstand und Freigabe
 
+**Versionsvertrag (#326):** Verschachtelte JSON-Buildfelder werden mit einer kontrollierten Abweichungsmeldung zurückgewiesen. Die Kanalprüfung unterscheidet gültige, abgelaufene und falsch gebundene Nachweise anhand fester Testzeiten.
+
+**Kandidaten-Nachweise (#323):** Ungültige JSON-Strukturen und nicht positive GitHub-Job-/Run-IDs werden kontrolliert zurückgewiesen. Die Formatprüfung belegt keine externe Echtheit der Nachweise; sie ersetzt weder die reale Zielsystemabnahme noch eine Stable-Freigabe.
+
 🟠 **Aktuell:** Die Entwicklungsintegration kann durch die für den jeweiligen Commit grünen Pflichtprüfungen abgesichert sein; eine **Stable-Freigabe** liegt nicht vor. Für die abschließende Freigabe werden echte Kubuntu-26.04/KDE/Wayland-Prüfungen bei **100 %, 125 %, 150 % und 200 %**, ein realer FFmpeg-Auftrag, ein Langzeitrender und die vollständige Sichtabnahme verlangt.
 
 ### Historischer RC24-Nachweis
