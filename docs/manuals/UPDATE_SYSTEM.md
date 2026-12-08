@@ -167,6 +167,12 @@ Zuerst werden nur Channel-Index und Manifest geladen. Danach lädt VideoBatch au
 5. Normalen A/B-Prüfablauf durchführen lassen.
 6. Ersten Start und Rückfallfähigkeit bestätigen.
 
+## Lokaler Sicherheitsstarter (Entwicklungsstand #255)
+
+Der lokale Ordner-Updateweg ist vom signierten A/B-Weg getrennt. Der externe Starter `<Installationsname>-SICHER-STARTEN.sh` liegt neben dem Programmordner und kann bei einem beschädigten neuen Starter die bestätigte Vorversion wieder aktivieren. Vor einem Update erkennt der neue Updater genau den bekannten früheren Controller anhand seiner SHA-256-Prüfsumme. Die alte Datei wird vor dem atomaren Ersatz unter `.independent_start.py.legacy-<SHA256>` (mit Installationspräfix) dauerhaft als Hardlink gesichert. Fremde Dateien, symbolische Links, widersprüchliche Sicherungen und offene Journale werden nicht überschrieben; bei einer Blockade keine Dateien löschen oder Updates erzwingen.
+
+**Übergang vom alten Updater:** Der alte Programmcode kennt die neue Migrationsregel nicht. Deshalb zuerst das verifizierte vollständige ZIP in einen separaten Programmordner entpacken und den neuen Stand normal prüfen; alte Installationen und Projekte unverändert behalten. Erst mit dem neuen Updater sind die beschriebenen Migrationsprüfungen verfügbar. Keine Freigabe für erzwungene Teilupdates oder eine automatische Übernahme unbekannter Starter. Die vollständige technische Freigabe steht aus.
+
 ## Was nicht getan werden darf
 
 - Dateien direkt im aktiven Slot ersetzen

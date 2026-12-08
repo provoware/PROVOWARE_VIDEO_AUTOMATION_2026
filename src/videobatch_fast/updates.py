@@ -125,12 +125,33 @@ def _atomic_exchange_dirs(first: Path, second: Path) -> None:
         raise OSError(code, os.strerror(code), str(first))
 
 
-def _ensure_independent_starter(install_root: Path) -> Path:
-    """Provision an immutable-by-default rescue outside the replaceable tree.
+# Exact published predecessor at main be220243 (not a version string).
+_LEGACY_RESCUE_SHA256 = "d9d730d7069405890a9cc589fb8d23f25e753a70eeb75929782c832290dacfe1"
 
-    Existing, differing rescue files are NEVER overwritten: a mismatch blocks
-    the update before the first directory exchange.
-    """
+
+def _check_starter_file(path: Path) -> bytes | None:
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {path}")
+    return path.read_bytes() if path.exists() else None
+
+
+def _migrate_independent_controller(controller: Path, previous: bytes, replacement: bytes) -> None:
+    """Preserve the known old inode before atomically replacing its active name."""
+    archive = controller.with_name(f"{controller.name}.legacy-{_LEGACY_RESCUE_SHA256}")
+    if _check_starter_file(archive) is None:
+        # link fails rather than overwrites if another file already occupies the name.
+        os.link(controller, archive, follow_symlinks=False)
+        _fsync_directory(controller.parent)
+    if _check_starter_file(archive) != previous or _check_starter_file(controller) != previous:
+        raise OSError("Sicherheitsstarter oder Migrationssicherung verändert; Update blockiert.")
+    _atomic_write(controller, replacement, 0o700)
+
+
+def _ensure_independent_starter(install_root: Path) -> Path:
+    """Provision rescue; migrate only the exact known predecessor, before a transaction."""
+    journal = _pending_update_path(install_root)
+    if journal.exists() or journal.is_symlink():
+        raise OSError("Vorherige Update-Transaktion nicht abgeschlossen; zuerst neu starten.")
     parent = install_root.parent
     source = Path(__file__).resolve().parents[2] / "scripts" / "local_update_rescue.py"
     if not source.is_file() or source.is_symlink():
@@ -148,13 +169,18 @@ def _ensure_independent_starter(install_root: Path) -> Path:
         f"HELPER={rescue_name}\n"
         'exec "${VIDEOBATCH_BOOTSTRAP_PYTHON:-python3}" "$BASE/$HELPER" "$BASE/$APP" "$@"\n'
     ).encode("utf-8")
-    for path, contents in ((controller, controller_bytes), (launcher, wrapper_bytes)):
-        if path.exists() or path.is_symlink():
-            if path.is_symlink() or not path.is_file() or path.read_bytes() != contents:
-                raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {path}")
-            continue
-        _atomic_write(path, contents, 0o700)
-    # _atomic_write synchronizes the containing directory for new files.
+    existing_wrapper = _check_starter_file(launcher)
+    existing_controller = _check_starter_file(controller)
+    if existing_wrapper is not None and existing_wrapper != wrapper_bytes:
+        raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {launcher}")
+    if existing_controller is None:
+        _atomic_write(controller, controller_bytes, 0o700)
+    elif existing_controller != controller_bytes:
+        if hashlib.sha256(existing_controller).hexdigest() != _LEGACY_RESCUE_SHA256:
+            raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {controller}")
+        _migrate_independent_controller(controller, existing_controller, controller_bytes)
+    if existing_wrapper is None:
+        _atomic_write(launcher, wrapper_bytes, 0o700)
     return launcher
 
 

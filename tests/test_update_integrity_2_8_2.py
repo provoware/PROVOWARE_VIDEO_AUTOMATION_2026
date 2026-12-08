@@ -16,6 +16,7 @@ from unittest.mock import patch
 import pytest
 
 from videobatch_fast.safe_io import SafeIoError
+from videobatch_fast import updates
 from videobatch_fast.updates import (
     _fsync_directory,
     apply_update_package,
@@ -612,6 +613,76 @@ def test_independent_first_start_requires_confirmed_backup_and_ui_ready(tmp_path
         assert (root / "version.txt").read_text() == "new"
         assert (backup / "version.txt").read_text() == "old"
         assert not journal.exists()
+
+
+
+@pytest.mark.parametrize("case", [
+    "known", "already_current", "unknown", "bad_wrapper", "bad_archive",
+    "symlink", "pending", "full_disk", "after_replace",
+])
+def test_external_starter_migration_preserves_predecessor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    previous = b"known predecessor fixture"
+    digest = hashlib.sha256(previous).hexdigest()
+    monkeypatch.setattr(updates, "_LEGACY_RESCUE_SHA256", digest)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    if case != "already_current":
+        controller.write_bytes(previous if case != "unknown" else b"custom")
+    if case == "bad_wrapper":
+        wrapper.write_bytes(b"custom wrapper")
+    if case == "bad_archive":
+        archive.write_bytes(b"unrelated backup")
+    if case == "symlink":
+        controller.unlink()
+        target = tmp_path / "external"
+        target.write_bytes(previous)
+        controller.symlink_to(target)
+    if case == "pending":
+        (tmp_path / ".install.update_pending.json").write_text("{}")
+    real_write = updates._atomic_write
+
+    def fail_write(path: Path, data: bytes, mode: int) -> None:
+        if case == "after_replace":
+            real_write(path, data, mode)
+        raise OSError(errno.ENOSPC, "simulated storage failure")
+
+    if case in ("full_disk", "after_replace"):
+        with monkeypatch.context() as context:
+            context.setattr(updates, "_atomic_write", fail_write)
+            with pytest.raises(OSError, match="storage failure"):
+                updates._ensure_independent_starter(root)
+        assert archive.read_bytes() == previous
+        assert controller.read_bytes() == (current if case == "after_replace" else previous)
+        assert updates._ensure_independent_starter(root) == wrapper
+        assert controller.read_bytes() == current
+        assert archive.read_bytes() == previous
+    elif case in ("unknown", "bad_wrapper", "bad_archive", "symlink", "pending"):
+        with pytest.raises(OSError):
+            updates._ensure_independent_starter(root)
+        assert controller.read_bytes() == (b"custom" if case == "unknown" else previous)
+        if case == "bad_archive":
+            assert archive.read_bytes() == b"unrelated backup"
+        else:
+            assert not archive.exists()
+        if case == "symlink":
+            assert controller.is_symlink() and target.read_bytes() == previous
+        if case == "bad_wrapper":
+            assert wrapper.read_bytes() == b"custom wrapper"
+    else:
+        assert updates._ensure_independent_starter(root) == wrapper
+        assert controller.read_bytes() == current
+        if case == "known":
+            assert archive.read_bytes() == previous
+            assert updates._ensure_independent_starter(root) == wrapper
+            assert archive.read_bytes() == previous
+        else:
+            assert not archive.exists()
 
 
 if __name__ == "__main__":
