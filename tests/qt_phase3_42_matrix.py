@@ -13,13 +13,28 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QToolButton
 
 from videobatch_fast.qt_phase3 import VideoBatchQtPhase3Window
 
 SIZES = ((800, 600), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440))
 SCALES = (80, 100, 110, 125, 150, 175, 200)
 ROUTES = ((0, "01_dateien"), (1, "02_ausgabe"), (2, "03_produktion"))
+
+
+def start_caption_metrics(button: QPushButton) -> dict[str, int | str]:
+    option = QStyleOptionButton()
+    button.initStyleOption(option)
+    available = button.style().subElementRect(
+        QStyle.SubElement.SE_PushButtonContents, option, button,
+    ).width()
+    metrics = button.fontMetrics()
+    return {
+        "caption": button.text().replace("&&", "&"),
+        "available_px": available,
+        "text_px": metrics.horizontalAdvance(button.text().replace("&&", "&")),
+        "full_text_px": metrics.horizontalAdvance("▶ Prüfen & Videos erstellen"),
+    }
 
 
 def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[str]:
@@ -75,6 +90,20 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
     route = getattr(window, "_active_workflow_route", "")
     if route != "effects" and window.settings_view.isVisibleTo(window):
         problems.append("Ausgabeeinstellungen verdecken eine andere Arbeitsseite")
+    if route == "queue":
+        if not window.start.isVisibleTo(window):
+            problems.append("Produktionsstart unsichtbar")
+        else:
+            caption = start_caption_metrics(window.start)
+            if int(caption["text_px"]) > int(caption["available_px"]):
+                problems.append(f"Startbeschriftung abgeschnitten: {caption!r}")
+            expected = (
+                "▶ Prüfen & Videos erstellen"
+                if int(caption["full_text_px"]) + 4 <= int(caption["available_px"])
+                else "▶ Prüfen & Starten"
+            )
+            if caption["caption"] != expected:
+                problems.append(f"Startbeschriftung nicht an Textfläche angepasst: {caption!r}")
     if route == "queue" and int(window.view_scale.currentData() or 100) >= 175:
         if window._workflow_pages["queue"].verticalScrollBar().value() > 2:
             problems.append("Produktion zeigt beim Öffnen nicht den Anfang der Anleitung")
@@ -143,6 +172,7 @@ def run(output: Path) -> int:
                             "size": [width, height], "zoom": zoom,
                             "page": route, "image": image.name,
                             "status": "failed" if issues else "passed", "findings": issues,
+                            "start_caption": start_caption_metrics(window.start) if index == 2 else None,
                         })
         finally:
             window.close()
