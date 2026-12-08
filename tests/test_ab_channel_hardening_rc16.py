@@ -196,6 +196,11 @@ def test_channel_contract_requires_expiry_and_key_binding() -> None:
     # Use a deterministic in-window time; the signed-channel expiry check remains enabled.
     now = datetime(2026, 9, 1, tzinfo=timezone.utc)
     ab_contract.validate_channel_index(payload, expected_key_id=payload["signing_key_id"], now=now)
+    with pytest.raises(ab_contract.ContractError, match="abgelaufen"):
+        ab_contract.validate_channel_index(
+            payload, expected_key_id=payload["signing_key_id"],
+            now=datetime(2026, 11, 3, tzinfo=timezone.utc),
+        )
     payload["signing_key_id"] = "falsch"
     with pytest.raises(ab_contract.ContractError):
         ab_contract.validate_channel_index(payload, expected_key_id=ab_contract.key_id(public_key), now=now)
