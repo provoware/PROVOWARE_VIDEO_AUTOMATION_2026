@@ -283,7 +283,7 @@
       "path": ".github/workflows/qt6-phase3-smoke.yml"
     },
     {
-      "blob_sha1": "d7b005c20b26a8089d98b4ba5a6eaab5598abffa",
+      "blob_sha1": "4450d932950ca4e873843fad808b0a2a67493468",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -325,14 +325,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "b2ef6fbff1fe2ac02cfabc5d3de0dbc0dbfecb75",
+      "blob_sha1": "d071a541b1d3a631c90206493b768449d3fe9a37",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "12756aab343f3aaed5cf7e4e53ce135008e61384",
+      "blob_sha1": "7d951538720b4c55e2304b990c013673c84d0f12",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -654,7 +654,7 @@
       "path": "docs/CALENDAR_TASK_OVERVIEW.md"
     },
     {
-      "blob_sha1": "3fff9e06077a26741d264537ef229079297e61e5",
+      "blob_sha1": "c00fe14c0970a480f3baf19d10651402fddbda87",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -689,7 +689,7 @@
       "path": "docs/DOCUMENTATION_CLASSIFICATION.json"
     },
     {
-      "blob_sha1": "418d401da6bf8a485f3e9d60dc6365902390be57",
+      "blob_sha1": "032a646c27e884f9934a2a0f0618e79cbd498913",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -829,14 +829,14 @@
       "path": "docs/STABLE_ACCEPTANCE_EVIDENCE.md"
     },
     {
-      "blob_sha1": "6bcdaeb8d9d45ba7888944c7caa2b116499f484b",
+      "blob_sha1": "1a39b79ca923f3b8a5cdb75f94c9bc1404cc996c",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "75bfeae4d72cde65b44bce74c77e447547587ff5",
+      "blob_sha1": "448e01572fa2175fc0a5bd07d4e5e942f3b20c37",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -1634,7 +1634,7 @@
       "path": "docs/manuals/ERROR_HANDLING.md"
     },
     {
-      "blob_sha1": "b5aac71cd03f204d62ddf3c3ad15e8d93428e085",
+      "blob_sha1": "fac5f8079026f7b928f4f145ed94568b12c6443d",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -2418,7 +2418,7 @@
       "path": "scripts/release_file_contract.py"
     },
     {
-      "blob_sha1": "c9d8c76bddcc9b8b5142ff2cd485d86682f6d639",
+      "blob_sha1": "e84a04a0a352363cfdf7a5cc207fb41fd4d9f327",
       "category": "development",
       "lifecycle": "development",
       "mode": "100755",
@@ -4679,7 +4679,7 @@
       "path": "tests/test_release_2_8.py"
     },
     {
-      "blob_sha1": "c491a19ba8a57bb3827646692eac38c510d4a7f0",
+      "blob_sha1": "993677273005c5050bc180790e56493fd96733bc",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

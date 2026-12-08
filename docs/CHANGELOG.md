@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen dieses Projekts werden hier in zusammengefasster, chronologischer Form dokumentiert. Die vollständige frühere Detailhistorie liegt unter `docs/archive/release-history/CHANGELOG_FULL_PRE_FINALIZATION.md`.
 
+## Unveröffentlicht · 08.12.2026 – Integrität, Rückfall und kompakte Qt-Oberfläche
+
+- #323/#326: Kandidaten-Nachweise und Versions-/Kanalprüfung gehärtet, historische Belege getrennt erhalten.
+- #328: Externer Sicherheitsstarter verlangt eine eindeutig identifizierte Sicherung und echte Erststartbestätigung; bekannte Vorgängerdatei kontrolliert migrieren, unbekannte nicht überschreiben.
+- #329: Startbeschriftung anhand tatsächlicher Qt-Textfläche angepasst; 42/42 Textflächenmessungen, zwei bekannte Abschneidefehler im Bildvergleich behoben.
+- #330: Kopfkontrollen und dekorative Abstände bei knappen Fenstern kompakter, bei 800×600/200 % 163 px Produktionsarbeitsraum (Mindestziel 155 px); 42/42 Fälle, 126/126 Aufnahmen.
+- #331: Lokaler Updater akzeptiert kompakte Schema-3-Manifeste nur mit passender kanonischer Dateimenge, Inhalt, Größe und Modus; Schema 2 bleibt unterstützt. 21 neue Regressionen, 291/291 Kernregressionen, 12/12 PR-Checks und 5/5 Main-Checks auf dem integrierten Stand `a41dd64b3e0c703507a3c6811488bd4ad73262f6`.
+- Keine Stable-Freigabe: tatsächlicher Qt-Erststart nach lokalem Update, restliche Ausfallmatrix sowie abschließende physische Sicht-/Bedienabnahme und Langzeitrender bleiben offen. Aktueller Nachweis in [STATUS.md](STATUS.md), offene Aufgaben in [TODO.md](TODO.md).
+
 ## Unveröffentlicht · 01.11.2026 – Verlässliche Navigation
 
 - Alt+2 öffnet zuerst die Ausgabeseite und setzt den Fokus erst nach dem geplanten Scroll-Rücksetzen. Das Ausgabefeld bleibt bei 800×600 und 100/150/200 % tatsächlich sichtbar.

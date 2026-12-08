@@ -120,11 +120,11 @@ Der verbindliche Schreib- und Prüfstandard steht in `docs/DOKUMENTATIONSSTANDAR
 Diese Dateien dienen nur noch der Historie. `diagnostics/release_readiness/RELEASE_EVIDENCE.json` dokumentiert ausschließlich den historischen RC24-Nachweis (496 Dateien); für PR #240 liegen die getrennten Entwicklungsnachweise in `CANDIDATE_PR240_CI_EVIDENCE.json` und `CANDIDATE_PR240_QUALITY_STATUS.json` im selben Verzeichnis. Einstieg und ausdrückliche Freigabesperren stehen in `README.md` und `docs/STATUS.md`.
 
 
-## Aktueller Einstieg und PR-Status (31.10.2026)
+## Aktueller Einstieg und PR-Status
 
 - **Schnellstart in drei Ebenen:** [README · direkte Befehle](../README.md#schnellstart), [README · ausführliche Anleitung](../README.md#ebene-2-ausführliche-anleitung) und [README · Hilfe ohne Vorwissen](../README.md#ebene-3-hilfe-ohne-vorwissen).
 - **Benutzerstarter:** `STARTEN.sh` im Projekt-Hauptordner; die echten Entwicklungsbefehle liegen unter `scripts/dev/test.sh` und `scripts/dev/verify_release.sh`. Start- und Installationsskripte liegen zusätzlich unter `scripts/cli/` und `scripts/install/`.
-- **Live-Bestandsaufnahme am 31.10.2026:** 0 offene PRs, 0 Entwürfe. Letzter vollständig integrierter Entwicklungsstand vor dieser Dokumentationsrunde: `b6d715ea65407afc7bb8a9838cea99af19ffb5d6`; drei nachfolgende `main`-Workflows bestanden. Bei späteren Änderungen ist der GitHub-Status neu zu prüfen.
+- **Aktueller Stand:** Commitgebundene Ergebnisse, Bestandsaufnahme und offene Freigaben stehen zentral in [STATUS.md](STATUS.md); die [TODO-Liste](TODO.md) trennt erledigte Teilfixes und noch offene Kriterien. Den Live-PR- und CI-Status dort verlinkt erneut prüfen. Die Bestandsaufnahme vom 31.10.2026 bleibt als historischer Abschnitt im Status erhalten.
 - **Historischer Vergleich:** PR [#246](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/pull/246) auf Commit `2ae2ae5` war eine frühere Strukturmigration und ist **nicht** der aktuelle offene PR. Die früheren 8/8 Prüfabläufe beweisen ausschließlich den damaligen Stand.
 - **Nicht freigegeben:** Die physische Kubuntu-26.04/KDE/Wayland-Sichtabnahme, tatsächliche FFmpeg-Endausgabe und der abschließende Langzeitrender auf dem **eingefrorenen** Releasekandidaten stehen weiterhin aus. Ein grüner Entwicklungslauf ist keine Stable-Freigabe.
 

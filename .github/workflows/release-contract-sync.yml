@@ -62,6 +62,15 @@ jobs:
           tests/test_operator_stable_acceptance.py
           tests/test_stable_promotion_guards.py
           tests/test_release_evidence_separation.py
+          tests/test_release_docs.py
+          tests/test_release_file_status.py
+
+      - name: Verify documentation rendering and release file paths
+        run: |
+          set -Eeuo pipefail
+          python scripts/render_release_docs.py --check
+          python scripts/validate_release_file_status.py
+          python scripts/validate_documentation.py
 
       - name: Verify all generated release evidence is synchronized
         run: python diagnostics/release_readiness/generate_from_evidence.py --check

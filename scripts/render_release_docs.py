@@ -17,8 +17,8 @@ from diagnostics.release_readiness.generate_from_evidence import (  # noqa: E402
     STATUS_BEGIN,
     STATUS_END,
     EvidenceContractError,
-    release_files_block,
-    release_status_block,
+    release_files_block as release_files_block,
+    release_status_block as release_status_block,
     render_readme,
     validate,
 )
@@ -47,13 +47,18 @@ def _evidence(root: Path) -> dict[str, Any]:
 
 def render(root: Path = ROOT) -> dict[Path, str]:
     value = _evidence(root)
-    readme_path = root / "README.md"
-    readme = render_readme(value, readme_path.read_text(encoding="utf-8"))
-    status = release_status_block(value) + "\n\n" + release_files_block(value) + "\n"
-    return {
-        readme_path: readme,
-        root / "docs/STATUS.md": status,
-    }
+    rendered: dict[Path, str] = {}
+    markers = (STATUS_BEGIN, STATUS_END, FILES_BEGIN, FILES_END)
+    for path in (root / "README.md", root / "docs/STATUS.md"):
+        current = path.read_text(encoding="utf-8")
+        if any(current.count(marker) != 1 for marker in markers):
+            raise EvidenceContractError(f"Dokumentmarkierungen fehlen oder sind mehrdeutig: {path.name}")
+        positions = [current.index(marker) for marker in markers]
+        if positions != sorted(positions):
+            raise EvidenceContractError(f"Dokumentmarkierungen stehen nicht in der erwarteten Reihenfolge: {path.name}")
+        # Only regenerate the canonical blocks; keep current notes and history.
+        rendered[path] = render_readme(value, current)
+    return rendered
 
 
 def main() -> int:
