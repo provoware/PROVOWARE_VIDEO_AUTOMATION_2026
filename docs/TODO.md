@@ -1,5 +1,12 @@
 # TODO – Stable-Finalisierung 2.8.3-rc24
 
+## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
+
+- [x] Statische und isolierte Reproduktion: `--check-only` ist ein interner echter Qt-Lifecycle-Test und bleibt unverändert. Vier neue Shell-Vertragstests zeigten am bisherigen Starter Fehlverhalten bei Hilfe, Diagnose, offenem Update und unbekannten Optionen (4 FAIL / 1 PASS); keine echten Systemänderungen ausgelöst.
+- [ ] P1 · Diagnose-Teilpatch | `STARTEN.sh --check` vor Recovery/Bootstrap mit vorhandener Systemdiagnose, `--help` ohne Python, unbekannte Optionen abbrechen; Diagnosepfade und Zeitlimit korrigieren. Lokale fokussierte Start-/Update-/Handshake-Regression 72 PASS; CI, Integration und Main-Nachprüfung am exakten Commit ausstehend. Externer Sicherheitsstarter bleibt unverändert; Diagnose nur über `STARTEN.sh`. Kein Stable-Nachweis.
+- [ ] P1 · Start ohne Reparatur | `--no-repair` für bestehenden Qt-Pfad mit nachgewiesen schreibarmer, netzfreier Laufzeitprüfung und unverändertem Update-Sicherheitsvertrag; keine neue Startarchitektur, keine Installation im Diagnosemodus.
+- [ ] P1 · Fehlerdiagnose | Begrenzte sitzungsbezogene Log-Klassifizierung (Speicher, Rechte, dpkg-Sperre, DNS, Qt/Wayland), verständliche Lösung, sichere Zeitgrenzen; Negativtests und abschließende echte Zielsystemabnahme nach Freeze.
+
 ## NI-20261208-02 – Repository-Bereinigung und Informationspflege
 
 - [x] Bestand am 08.12.2026 vollständig auf Baum- und Branch-Ebene erfasst: 679 versionierte Dateien, 13 offene Issues, zunächst 137 Branches und ein offener PR. Nach #331: 136 Branches und 0 offene PRs; Werte sind datierte Momentaufnahmen.

@@ -30,6 +30,8 @@
 
 ## Schnellstart
 
+**Nur prüfen (ohne Programmstart, Reparatur oder Update-Rückfall):** `bash ./STARTEN.sh --check`. Hilfe: `bash ./STARTEN.sh --help`. Ein offenes Update wird gemeldet und bleibt unangetastet. Der externe Sicherheitsstarter ist für Wiederherstellung und normalen Start bestimmt, nicht für diesen Prüfmodus.
+
 **Ebene 1 · Zum direkten Kopieren.** Öffne zuerst den **vollständig entpackten Projektordner** im Dateimanager. Klicke dort mit der rechten Maustaste und wähle **„Terminal hier öffnen“** (Bezeichnung kann abweichen). Führe die Befehle einzeln aus. **Für den normalen Start genügen die Schritte 1–3.**
 
 1. **Ordner prüfen** · Pflicht. Dieser Befehl zeigt die Startdatei an:
