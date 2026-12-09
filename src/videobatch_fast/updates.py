@@ -188,6 +188,8 @@ def _atomic_exchange_dirs(first: Path, second: Path) -> None:
 
 # Exact published predecessor at main be220243 (not a version string).
 _LEGACY_RESCUE_SHA256 = "d9d730d7069405890a9cc589fb8d23f25e753a70eeb75929782c832290dacfe1"
+# Exact published controller at main 783316e, before strict journal parsing.
+_PREVIOUS_RESCUE_SHA256 = "51aceecd4c25d3c75122cca2c46c89af0002dca239d79862236827a801e115a2"
 
 
 def _check_starter_file(path: Path) -> bytes | None:
@@ -198,7 +200,8 @@ def _check_starter_file(path: Path) -> bytes | None:
 
 def _migrate_independent_controller(controller: Path, previous: bytes, replacement: bytes) -> None:
     """Preserve the known old inode before atomically replacing its active name."""
-    archive = controller.with_name(f"{controller.name}.legacy-{_LEGACY_RESCUE_SHA256}")
+    digest = hashlib.sha256(previous).hexdigest()
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
     if _check_starter_file(archive) is None:
         # link fails rather than overwrites if another file already occupies the name.
         os.link(controller, archive, follow_symlinks=False)
@@ -238,12 +241,23 @@ def _ensure_independent_starter(install_root: Path) -> Path:
     if existing_controller is None:
         _atomic_write(controller, controller_bytes, 0o700)
     elif existing_controller != controller_bytes:
-        if hashlib.sha256(existing_controller).hexdigest() != _LEGACY_RESCUE_SHA256:
+        if hashlib.sha256(existing_controller).hexdigest() not in {
+            _LEGACY_RESCUE_SHA256, _PREVIOUS_RESCUE_SHA256,
+        }:
             raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {controller}")
         _migrate_independent_controller(controller, existing_controller, controller_bytes)
     if existing_wrapper is None:
         _atomic_write(launcher, wrapper_bytes, 0o700)
     return launcher
+
+
+def _unique_journal_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Update-Journal enthält doppelte JSON-Schlüssel.")
+        result[key] = value
+    return result
 
 
 def _pending_update_path(install_root: Path) -> Path:
@@ -267,7 +281,7 @@ def recover_interrupted_update(install_root: Path, *, failed_start: bool = False
         return False
     if journal.is_symlink() or not journal.is_file():
         raise OSError("Update-Wiederanlaufdatei ist kein regulärer Eintrag.")
-    record = json.loads(journal.read_text(encoding="utf-8"))
+    record = json.loads(journal.read_text(encoding="utf-8"), object_pairs_hook=_unique_journal_pairs)
     if not isinstance(record, dict) or record.get("schema_version") != 1:
         raise ValueError("Update-Wiederanlaufdatei hat ein ungültiges Format.")
     if record.get("install_root") != str(install_root):
@@ -329,7 +343,7 @@ def finish_local_update_first_start(install_root: Path, *, normal_ui_ready: bool
         return "none"
     if journal.is_symlink() or not journal.is_file():
         raise OSError("Update-Journal ist kein regulärer Eintrag.")
-    record = json.loads(journal.read_text(encoding="utf-8"))
+    record = json.loads(journal.read_text(encoding="utf-8"), object_pairs_hook=_unique_journal_pairs)
     if not isinstance(record, dict) or record.get("phase") != "awaiting_first_start":
         raise ValueError("Update-Journal enthält keine ausstehende Erststart-Bestätigung.")
     if normal_ui_ready:

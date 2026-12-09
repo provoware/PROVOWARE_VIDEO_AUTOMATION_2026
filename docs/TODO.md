@@ -1,5 +1,9 @@
 # TODO – Stable-Finalisierung 2.8.3-rc24
 
+## P0 · Update-Journal #255 – eindeutige Wiederherstellungsdaten (09.12.2026)
+
+- [ ] Doppelte JSON-Schlüssel in allen drei Journal-Lesern zurückweisen; Originale, Sicherung und Journal unverändert lassen. Zwei bekannte Controller-Vorgänger per SHA-256 akzeptieren und separat dauerhaft sichern. 35 fokussierte Tests in isoliertem Paket-Labor bestanden (17 neue Fälle, ältere Paketbasis; vollständiger Main-Kandidat noch in CI zu prüfen). Kein Abschluss ohne exakte Kandidaten-CI und Main-Nachprüfung. #336 separat blockiert; reale Qt-Update-Erststart- und restliche Ausfallmatrix bleiben offen.
+
 ## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
 
 - [x] Statische und isolierte Reproduktion: `--check-only` ist ein interner echter Qt-Lifecycle-Test und bleibt unverändert. Vier neue Shell-Vertragstests zeigten am bisherigen Starter Fehlverhalten bei Hilfe, Diagnose, offenem Update und unbekannten Optionen (4 FAIL / 1 PASS); keine echten Systemänderungen ausgelöst.

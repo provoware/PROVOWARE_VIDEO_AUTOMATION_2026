@@ -40,13 +40,22 @@ def _journal(root: Path) -> Path:
     return root.parent / f".{root.name}.update_pending.json"
 
 
+def _unique_journal_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Update-Journal enthält doppelte JSON-Schlüssel.")
+        result[key] = value
+    return result
+
+
 def _read(root: Path) -> tuple[dict[str, object], Path] | None:
     journal = _journal(root)
     if not journal.exists() and not journal.is_symlink():
         return None
     if journal.is_symlink() or not journal.is_file():
         raise ValueError("Update-Journal ist keine sichere reguläre Datei")
-    record = json.loads(journal.read_text(encoding="utf-8"))
+    record = json.loads(journal.read_text(encoding="utf-8"), object_pairs_hook=_unique_journal_pairs)
     if not isinstance(record, dict) or record.get("schema_version") != 1:
         raise ValueError("Update-Journal ist ungültig")
     if record.get("install_root") != str(root):
