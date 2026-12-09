@@ -276,7 +276,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "4bf214eae9d8e1f8027ec137d7ec134099549db6",
+      "blob_sha1": "1e2d6f28a27688919556bf629e12cfb99f41c448",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -332,7 +332,7 @@
       "path": "README.md"
     },
     {
-      "blob_sha1": "d0908bc998f0ca41ea3a8675a4dfbd86696b595b",
+      "blob_sha1": "274182dd45a53b3b458a87a6e37f10b79bd125ac",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",

@@ -449,6 +449,8 @@ jobs:
           root_files = [x for x in packages[0].iterdir() if x.is_file()]
           assert len(root_files) <= 8, root_files
           assert (packages[0] / "STARTEN.sh").is_file()
+          with pathlib.Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as environment:
+              environment.write(f"VIDEOBATCH_FRESH_PROJECT={packages[0]}\n")
           print(f"EXTRACTED_QT_PACKAGE_READY root_files={len(root_files)}")
           PY
 
@@ -466,9 +468,8 @@ jobs:
           mkdir -p "$HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
           unset VIDEOBATCH_INSTALL_ROOT VIDEOBATCH_PORTABLE_LAUNCHER VIDEOBATCH_PORTABLE \
             VIDEOBATCH_RUNTIME_PYTHON VIDEOBATCH_QUALITY_PYTHON VIDEOBATCH_TOOLCHAIN_PYTHON
-          project="$RUNNER_TEMP/qt-fresh-extract/VideoBatch_Fast_2.8.3-rc24"
-          test -d "$project"
-          cd "$project"
+          test -d "$VIDEOBATCH_FRESH_PROJECT"
+          cd -- "$VIDEOBATCH_FRESH_PROJECT"
           chmod +x STARTEN.sh scripts/cli/start.sh scripts/validate_acceptance_isolation.py
           PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 dbus-run-session -- timeout 90s ./STARTEN.sh --check-only \
             2>&1 | tee "$RUNNER_TEMP/starten-normal.log"
@@ -482,6 +483,29 @@ jobs:
           python scripts/validate_acceptance_isolation.py \
             --test-home "$HOME" \
             --report-root "$XDG_STATE_HOME/VideoBatchFast/installer"
+
+      - name: Prove native Wayland start without repairs from the fresh package
+        timeout-minutes: 3
+        env:
+          HOME: ${{ runner.temp }}/videobatch-start-normal/home
+          XDG_DATA_HOME: ${{ runner.temp }}/videobatch-start-normal/home/.local/share
+          XDG_STATE_HOME: ${{ runner.temp }}/videobatch-start-no-repair/state
+          XDG_CONFIG_HOME: ${{ runner.temp }}/videobatch-start-no-repair/config
+          XDG_CACHE_HOME: ${{ runner.temp }}/videobatch-start-no-repair/cache
+          VIDEOBATCH_TEST_AUTO_CLOSE_MS: "1200"
+          VIDEOBATCH_DEBUG: "1"
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          unset VIDEOBATCH_INSTALL_ROOT VIDEOBATCH_PORTABLE_LAUNCHER VIDEOBATCH_PORTABLE \
+            VIDEOBATCH_RUNTIME_PYTHON VIDEOBATCH_QUALITY_PYTHON VIDEOBATCH_TOOLCHAIN_PYTHON
+          cd -- "$VIDEOBATCH_FRESH_PROJECT"
+          PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 dbus-run-session -- timeout 90s ./STARTEN.sh --no-repair \
+            2>&1 | tee "$RUNNER_TEMP/starten-no-repair.log"
+          grep -R -F 'NO_REPAIR: keine Launcherpflege oder Paketinstallation' "$XDG_STATE_HOME/VideoBatchFast/logs"
+          grep -E 'BOOTSTRAP_READY pid=[0-9]+ mode=normal' "$RUNNER_TEMP/starten-no-repair.log"
+          grep -F 'Die Anwendung wurde regulär beendet.' "$RUNNER_TEMP/starten-no-repair.log"
+          test ! -e "$XDG_STATE_HOME/VideoBatchFast/installer"
 
       - name: Prove actual safe-mode Qt launch and clean marker
         env:
@@ -559,6 +583,7 @@ jobs:
           path: |
             /tmp/weston-phase3.log
             ${{ runner.temp }}/starten-normal.log
+            ${{ runner.temp }}/starten-no-repair.log
             ${{ runner.temp }}/videobatch-start-normal/home/.local/state/VideoBatchFast/logs/*
             ${{ runner.temp }}/videobatch-start-safe/home/.local/state/safe-bootstrap.log
           if-no-files-found: warn
