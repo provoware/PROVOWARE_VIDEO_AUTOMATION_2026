@@ -135,7 +135,7 @@ Die Datei heißt **`VideoBatch_Notizen.txt`** und liegt im Ordner des **aktiven*
 
 ### Sicherung und Rückweg
 
-**Update-Wiederanlauf:** Ein mehrdeutiges Update-Journal blockiert die Wiederherstellung und den Erststart, statt Dateien auszutauschen oder die Sicherung zu verwerfen. Journal und beide Installationsstände unangetastet lassen; keine manuelle Löschung zur Fehlerbehebung. Der externe Sicherheitsstarter wird nur bei einem exakt bekannten Vorgänger mit separater dauerhafter Sicherung migriert. Bei einem älteren Updater ist für die Migration gegebenenfalls das vollständig entpackte neue Paket erforderlich.
+**Update-Wiederanlauf:** Ein mehrdeutiges Update-Journal blockiert die Wiederherstellung und den Erststart, statt Dateien auszutauschen oder die Sicherung zu verwerfen. Vor Veröffentlichung des Update-Journals werden auch unveränderte kopierte Dateien und ihre Ordner dauerhaft synchronisiert; bei einem Synchronisationsfehler wird nicht aktiviert. Journal und beide Installationsstände unangetastet lassen; keine manuelle Löschung zur Fehlerbehebung. Der externe Sicherheitsstarter wird nur bei einem exakt bekannten Vorgänger mit separater dauerhafter Sicherung migriert. Bei einem älteren Updater ist für die Migration gegebenenfalls das vollständig entpackte neue Paket erforderlich.
 
 Bewahre eine **Sicherungskopie der Quelldateien und wichtiger Projektdateien** an einem anderen Ort auf. Ein Projekt ist die gespeicherte Arbeitszusammenstellung – nicht automatisch eine Kopie aller verwendeten Medien.
 

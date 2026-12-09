@@ -153,6 +153,31 @@ def _candidate_tree_snapshot(root: Path) -> dict[str, str]:
         snapshot[relative.as_posix()] = f"{mode & 0o7777:o}:{value}"
     return snapshot
 
+def _sync_candidate_tree(root: Path) -> None:
+    """Persist copied content and directory entries before publishing the journal."""
+    def walk_error(exc: OSError) -> None:
+        raise exc
+
+    for directory, _subdirs, filenames in os.walk(root, topdown=False, onerror=walk_error, followlinks=False):
+        folder = Path(directory)
+        for name in filenames:
+            path = folder / name
+            mode = path.lstat().st_mode
+            if stat.S_ISLNK(mode):
+                continue
+            if not stat.S_ISREG(mode):
+                raise OSError(f"Nichtreguläre Kandidatendatei: {path}")
+            descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            try:
+                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    raise OSError(f"Kandidatendatei hat ihren Typ geändert: {path}")
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+        fsync_directory(folder)
+    fsync_directory(root.parent)
+
+
 def _write_report(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     _atomic_write(path, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"), 0o600)
@@ -467,7 +492,8 @@ def apply_update_package(
         if not unchanged:
             return UpdateInstallResult(False, check.version, "Selbsttest hat manifestierte Kandidatendateien verändert.", report=str(report_path))
 
-        progress("activate", "Unveränderter geprüfter Kandidat wird atomisch aktiviert.")
+        progress("activate", "Geprüfter Kandidat wird dauerhaft gespeichert und atomisch aktiviert.")
+        _sync_candidate_tree(candidate)
         # An earlier backup is user data. Never delete or overwrite one for a
         # timestamp collision; a fresh opaque name is reserved for each update.
         if backup.exists() or backup.is_symlink():

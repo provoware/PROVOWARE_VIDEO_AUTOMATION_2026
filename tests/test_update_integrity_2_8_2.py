@@ -944,3 +944,90 @@ def test_external_starter_preserves_both_known_predecessors(
         assert controller.read_bytes() == current
         assert updates._ensure_independent_starter(root) == wrapper
     assert len(list(tmp_path.glob(".install.independent_start.py.legacy-*"))) == 2
+
+
+@pytest.mark.parametrize("failure", ["none", "enospc", "eio", "directory_eio", "kill"])
+def test_candidate_durability_before_update_journal(tmp_path: Path, failure: str) -> None:
+    root = tmp_path / "install"
+    nested = root / "assets/nested"
+    nested.mkdir(parents=True)
+    script = b'#!/bin/sh\nset -e\ntest "$(cat version.txt)" = new\n'
+    (root / "test.sh").write_bytes(script)
+    (root / "test.sh").chmod(0o755)
+    (root / "version.txt").write_bytes(b"old")
+    (nested / "copied.txt").write_bytes(b"unchanged")
+    outside = tmp_path / "original.wav"
+    outside.write_bytes(b"outside-original")
+    (root / "outside-link").symlink_to(outside)
+    older = tmp_path / "install.backup_older"
+    older.mkdir()
+    (older / "version.txt").write_bytes(b"older")
+    package = tmp_path / "update.zip"
+    manifest = _release_manifest({
+        "test.sh": (script, 0o755), "version.txt": (b"new", 0o644),
+        "assets/nested/copied.txt": (b"unchanged", 0o644),
+    })
+    _write_update(package, b"new", manifest)
+    worker = """
+import errno, json, os, sys
+from pathlib import Path
+from unittest.mock import patch
+from videobatch_fast import updates
+root, package, failure = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+real_sync = os.fsync
+real_report = updates._write_report
+seen = []
+def sync(fd):
+    path = Path(os.readlink(f'/proc/self/fd/{fd}'))
+    seen.append(str(path))
+    if path.name == 'copied.txt' and '.videobatch_update_' in str(path):
+        if failure == 'kill':
+            os._exit(97)
+        if failure in ('enospc', 'eio'):
+            raise OSError(errno.ENOSPC if failure == 'enospc' else errno.EIO, 'injected candidate sync failure')
+    if path.name == 'nested' and '.videobatch_update_' in str(path) and failure == 'directory_eio':
+        raise OSError(errno.EIO, 'injected directory sync failure')
+    return real_sync(fd)
+def report(path, payload):
+    if path.name == '.install.update_pending.json' and 'phase' not in payload:
+        seen.append('FIRST_JOURNAL')
+    return real_report(path, payload)
+with patch('videobatch_fast.paths.state_dir', return_value=root.parent / 'state'), patch.object(os, 'fsync', side_effect=sync), patch.object(updates, '_write_report', side_effect=report):
+    result = updates.apply_update_package(package, root, '2.8.1-rc1', timeout=20)
+print(json.dumps({'success': result.success, 'message': result.message, 'seen': seen, 'backup': result.backup}))
+"""
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    process = subprocess.run(
+        [sys.executable, "-c", worker, str(root), str(package), failure],
+        env=env, timeout=30, capture_output=True, text=True,
+    )
+    journal = tmp_path / ".install.update_pending.json"
+    assert outside.read_bytes() == b"outside-original"
+    assert (older / "version.txt").read_bytes() == b"older"
+    assert (root / "outside-link").is_symlink()
+    if failure == "kill":
+        assert process.returncode == 97, process.stderr
+    else:
+        assert process.returncode == 0, process.stderr
+        result = json.loads(process.stdout)
+        if failure == "none":
+            assert result["success"], result["message"]
+            seen = result["seen"]
+            prefix = seen[:seen.index("FIRST_JOURNAL")]
+            copied = next(Path(p) for p in prefix if p.endswith("/assets/nested/copied.txt"))
+            candidate = copied.parents[2]
+            ordered = [copied, copied.parent, copied.parent.parent, candidate, candidate.parent]
+            positions = [max(i for i, value in enumerate(prefix) if value == str(p)) for p in ordered]
+            assert positions == sorted(positions)
+            assert str(outside) not in seen
+            assert (root / "version.txt").read_bytes() == b"new"
+            assert (Path(result["backup"]) / "version.txt").read_bytes() == b"old"
+            assert finish_local_update_first_start(root, normal_ui_ready=False) == "restored"
+            return
+        assert not result["success"], result["message"]
+        assert "injected" in result["message"]
+        assert "FIRST_JOURNAL" not in result["seen"]
+    assert (root / "version.txt").read_bytes() == b"old"
+    assert (nested / "copied.txt").read_bytes() == b"unchanged"
+    assert not journal.exists()
+    assert list(tmp_path.glob("install.backup_*")) == [older]
