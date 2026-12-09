@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from videobatch_fast.config import DEFAULT_CONFIG, normalize_config
-from videobatch_fast.debug_runtime import HumanDebugRuntime, debug_enabled_from_config
+from videobatch_fast.debug_runtime import HumanDebugRuntime, debug_enabled_from_config, read_report_excerpt
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -144,3 +144,37 @@ def test_debugging_folder_does_not_version_generated_reports() -> None:
     assert "*.log" in ignore
     assert "*.json" in ignore
     assert (ROOT / "debugging/README.md").is_file()
+
+
+def test_start_report_redacts_credentials_from_logs_and_context(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("VIDEOBATCH_DEBUG_DIR", str(tmp_path))
+    startup = tmp_path / "startup.log"
+    log = (
+        "ENOSPC: No space left on device\n"
+        'password="fixture password with spaces"\n'
+        "Authorization: Bearer fixture-bearer\n"
+        "https://fixture-user:fixture-url-password@example.invalid/pypi\n"
+        "https://fixture-url-token@example.invalid/pypi\n"
+    )
+    startup.write_text(log, encoding="utf-8")
+    monkeypatch.setenv("VIDEOBATCH_BOOTSTRAP_LOG", str(startup))
+    runtime = HumanDebugRuntime()
+    incident = runtime.capture_message(
+        what="Startfehler", how="Lokaler Test", where="Bootstrap",
+        extra_context={"Startdiagnose": 'proxy log: "access_token": "fixture-token"'},
+        auto_open=False, force=True,
+    )
+    assert incident is not None
+    report = incident.path.read_text(encoding="utf-8")
+    assert "ENOSPC" in report and "example.invalid/pypi" in report
+    for secret in ("fixture password", "fixture-bearer", "fixture-user", "fixture-url-password", "fixture-token", "fixture-url-token"):
+        assert secret not in report
+    assert startup.read_text(encoding="utf-8") == log
+
+
+def test_report_excerpt_drops_partial_lines_from_large_log(tmp_path: Path) -> None:
+    log = tmp_path / "large.log"
+    log.write_text("password=fixture-" + "x" * 100_000 + "trailing-secret\nENOSPC\n", encoding="utf-8")
+    assert read_report_excerpt(log, limit=64) == "ENOSPC\n"
+    assert read_report_excerpt(log, limit=7) == "ENOSPC\n"
+    assert read_report_excerpt(log, limit=6) == ""

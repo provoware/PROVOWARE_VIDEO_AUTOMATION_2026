@@ -16,6 +16,8 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any, Callable, Iterable
 
+from .event_logging import redact_credentials
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DEBUG_DIR = PROJECT_ROOT / "debugging"
 APP_ID = "VideoBatchFast"
@@ -55,14 +57,26 @@ def debug_enabled_from_config(default: bool = True) -> bool:
     return bool(payload.get("debug_mode", default)) if isinstance(payload, dict) else default
 
 
-def _limited_tail(path: Path | None, limit: int = 16_000) -> str:
+def read_report_excerpt(path: Path | None, limit: int = 16_000) -> str:
+    """Read complete trailing lines without allowing a cut-off credential into a report."""
     if path is None or not path.is_file() or path.is_symlink():
         return ""
     try:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        with path.open("rb") as source:
+            size = source.seek(0, os.SEEK_END)
+            offset = max(0, size - limit)
+            if offset:
+                source.seek(offset - 1)
+                begins_on_line = source.read(1) == b"\n"
+            else:
+                source.seek(0)
+                begins_on_line = True
+            chunk = source.read(limit)
     except OSError:
         return ""
-    return text[-limit:]
+    if not begins_on_line:
+        _, _, chunk = chunk.partition(b"\n")
+    return redact_credentials(chunk.decode("utf-8", errors="replace"))
 
 
 def _safe_value(value: Any, maximum: int = 4_000) -> str:
@@ -269,12 +283,12 @@ class HumanDebugRuntime:
             str(item).strip() for item in solutions if str(item).strip()
         )
         context = self._context(extra_context)
-        bootstrap_log = _limited_tail(
+        bootstrap_log = read_report_excerpt(
             Path(os.environ["VIDEOBATCH_BOOTSTRAP_LOG"])
             if os.environ.get("VIDEOBATCH_BOOTSTRAP_LOG")
             else None
         )
-        startup_report = _limited_tail(
+        startup_report = read_report_excerpt(
             Path(os.environ["VIDEOBATCH_STARTUP_REPORT"])
             if os.environ.get("VIDEOBATCH_STARTUP_REPORT")
             else None
@@ -330,7 +344,7 @@ class HumanDebugRuntime:
                 "",
             ]
         )
-        return "\n".join(lines)
+        return redact_credentials("\n".join(lines))
 
     def _publish_report(
         self,
