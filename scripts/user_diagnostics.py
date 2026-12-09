@@ -10,42 +10,31 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from toolchain_common import ROOT, load_contract, verify_wheelhouse
-from toolchain import environment_path, environment_ready
+from toolchain_common import ROOT, expected_packages, load_contract, verify_wheelhouse
+from toolchain import environment_ready, venv_python
 
 
 def marker(ok: bool) -> str:
     return "✓" if ok else "✕"
 
 
-def executable(path: Path) -> bool:
-    return path.is_file() and not path.is_symlink() and os.access(path, os.X_OK)
+def readable_file(path: Path) -> bool:
+    return path.is_file() and not path.is_symlink() and os.access(path, os.R_OK)
 
 
 def command_version(command: str) -> tuple[bool, str]:
     path = shutil.which(command)
     if not path:
         return False, "nicht gefunden"
-    completed = subprocess.run([path, "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    try:
+        completed = subprocess.run(
+            [path, "-version"], text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, check=False, timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"Prüfung fehlgeschlagen: {exc}"
     first = completed.stdout.splitlines()[0] if completed.stdout else path
     return completed.returncode == 0, first
-
-
-def environment_versions(python: Path, names: list[str]) -> tuple[bool, dict[str, str] | str]:
-    if not executable(python):
-        return False, "Umgebung fehlt"
-    code = (
-        "import importlib.metadata,json;"
-        f"names={names!r};"
-        "print(json.dumps({n:importlib.metadata.version(n) for n in names},sort_keys=True))"
-    )
-    completed = subprocess.run([str(python), "-c", code], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
-    if completed.returncode:
-        return False, completed.stdout[-1000:]
-    try:
-        return True, json.loads(completed.stdout.splitlines()[-1])
-    except (json.JSONDecodeError, IndexError):
-        return False, "Versionsausgabe ungültig"
 
 
 def collect() -> dict[str, Any]:
@@ -53,28 +42,33 @@ def collect() -> dict[str, Any]:
     paths = contract["paths"]
     wheelhouse = ROOT / paths["wheelhouse"]
     errors = verify_wheelhouse(wheelhouse, contract, scope="runtime")
-    python = environment_path(contract, "runtime") / "bin" / "python"
-    expected = sorted(contract["packages"]["runtime"])
+    python = venv_python(contract, "runtime")
+    versions: dict[str, str] | str
     try:
-        environment_ready(contract, "runtime")
-        env_ok, versions = environment_versions(python, expected)
+        python = environment_ready(contract, "runtime")
+        env_ok, versions = True, expected_packages(contract, "runtime")
     except RuntimeError as exc:
         env_ok, versions = False, str(exc)
     ffmpeg_ok, ffmpeg = command_version("ffmpeg")
     ffprobe_ok, ffprobe = command_version("ffprobe")
     disk = shutil.disk_usage(ROOT)
-    scripts = {name: executable(ROOT / name) for name in ("videobatch.sh", "start.sh", "setup.sh", "test.sh", "quality.sh", "verify_release.sh")}
+    scripts = {name: readable_file(ROOT / name) for name in (
+        "STARTEN.sh", "scripts/cli/start.sh", "scripts/cli/videobatch.sh",
+        "scripts/install/setup.sh", "scripts/dev/test.sh", "scripts/dev/quality.sh",
+        "scripts/dev/verify_release.sh",
+    )}
     root_writable = os.access(ROOT, os.W_OK | os.X_OK)
     return {
         "build": contract["release_target"],
         "project": {
             "path": str(ROOT),
-            "complete": all((ROOT / name).is_file() for name in ("VERSION.json", "TOOLCHAIN_CONTRACT.json", "requirements-toolchain.lock")),
+            "complete": all((ROOT / name).is_file() for name in ("VERSION.json", "config/contracts/TOOLCHAIN_CONTRACT.json", paths["unified_lock"])),
             "writable": root_writable,
             "launchers": scripts,
         },
         "system": {
             "python": sys.version.split()[0],
+            "wayland": bool(os.environ.get("WAYLAND_DISPLAY")),
             "ffmpeg": {"ok": ffmpeg_ok, "value": ffmpeg},
             "ffprobe": {"ok": ffprobe_ok, "value": ffprobe},
             "free_gib": round(disk.free / 1024**3, 2),
@@ -95,14 +89,15 @@ def print_human(report: dict[str, Any], *, brief: bool) -> int:
     environment = report["environment"]
     launchers_ok = all(project["launchers"].values())
     rows = [
+        (system["wayland"], "Wayland-Sitzung", "Umgebung erkannt; kein GUI-Start geprüft" if system["wayland"] else "nicht erkannt; kein GUI-Start geprüft"),
         (project["complete"], "Projektstruktur", "vollständig" if project["complete"] else "Pflichtdateien fehlen"),
         (project["writable"], "Projektordner", "beschreibbar" if project["writable"] else "nicht beschreibbar"),
-        (launchers_ok, "Startdateien", "ausführbar" if launchers_ok else "mindestens eine Datei fehlt oder ist nicht ausführbar"),
+        (launchers_ok, "Startdateien", "lesbar (Start über Bash)" if launchers_ok else "mindestens eine Datei fehlt oder ist nicht lesbar"),
         (system["ffmpeg"]["ok"], "FFmpeg", system["ffmpeg"]["value"]),
         (system["ffprobe"]["ok"], "FFprobe", system["ffprobe"]["value"]),
         (system["free_gib"] >= 2, "Freier Speicher", f"{system['free_gib']} GiB"),
-        (wheelhouse["ok"], "Offline-Paketbasis", f"{wheelhouse['wheel_count']} Wheels" if wheelhouse["ok"] else "automatisch reparierbar"),
-        (environment["ok"], "Laufzeitumgebung", "startbereit" if environment["ok"] else "wird beim Start automatisch aufgebaut"),
+        (wheelhouse["ok"], "Offline-Paketbasis", f"{wheelhouse['wheel_count']} Wheels" if wheelhouse["ok"] else "nicht vollständig; kein Reparaturversuch"),
+        (environment["ok"], "Laufzeitumgebung", "startbereit" if environment["ok"] else "nicht verifiziert; keine Reparatur ausgeführt"),
     ]
     print(f"\nVIDEOBATCH-DIAGNOSE · {report['build']}")
     print(f"Projekt: {project['path']}\n")
@@ -113,10 +108,10 @@ def print_human(report: dict[str, Any], *, brief: bool) -> int:
         for error in wheelhouse["errors"][:8]:
             print(f"  • {error}")
     ready = all(ok for ok, _, _ in rows)
-    print("\n" + ("✓ System ist startbereit." if ready else "⟳ Nichtkritische Konflikte werden beim nächsten Start automatisch repariert."))
+    print("\n" + ("✓ Vorprüfung bestanden. Kein GUI-Start ausgeführt." if ready else "! Vorprüfung meldet offene Punkte. Keine Reparatur ausgeführt."))
     if not ready:
-        print("  Vollautomatischer Start: ./videobatch.sh")
-        print("  Reiner Offlineversuch:  ./videobatch.sh setup --offline-only")
+        print("  Normaler Start: bash ./STARTEN.sh")
+        print("  Offline-Vorbereitung: bash ./scripts/cli/videobatch.sh setup --offline-only")
     return 0 if ready else 1
 
 
@@ -125,7 +120,11 @@ def main() -> int:
     parser.add_argument("--brief", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
-    report = collect()
+    try:
+        report = collect()
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        print(f"Diagnose nicht abgeschlossen: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0

@@ -1,5 +1,13 @@
 # TODO – Stable-Finalisierung 2.8.3-rc24
 
+## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
+
+- [x] Statische und isolierte Reproduktion: `--check-only` ist ein interner echter Qt-Lifecycle-Test und bleibt unverändert. Vier neue Shell-Vertragstests zeigten am bisherigen Starter Fehlverhalten bei Hilfe, Diagnose, offenem Update und unbekannten Optionen (4 FAIL / 1 PASS); keine echten Systemänderungen ausgelöst.
+- [ ] P1 · Diagnose-Teilpatch | `STARTEN.sh --check` vor Recovery/Bootstrap mit vorhandener Systemdiagnose, `--help` ohne Python, unbekannte Optionen abbrechen; Diagnosepfade und Zeitlimit korrigieren. Lokale fokussierte Start-/Update-/Handshake-Regression 72 PASS; CI, Integration und Main-Nachprüfung am exakten Commit ausstehend. Externer Sicherheitsstarter bleibt unverändert; Diagnose nur über `STARTEN.sh`. Kein Stable-Nachweis.
+- [x] #335 erster HEAD `6f6ba151aa5717ec37f41dbcd7c15834ca5bac58`: 12/12 reguläre PR-Checks, einschließlich Qt-/Wayland-Lifecycle und Paket-Smoke, bestanden. Trusted-Workflow weiterhin `startup_failure`; kein Trusted-PASS und keine Main-Integration. Die Nachweise gelten ausschließlich für diesen HEAD.
+- [ ] P1 · Start ohne Reparatur | Folgepatch: `STARTEN.sh --no-repair` nutzt den vorhandenen Debug-/Bootstrap-Pfad, keine automatische apt-/pip-Installation, keine Launcherpflege; vorhandene Laufzeit verifizieren, System-Python nur geprüft im Safe-Mode. Offene Update-Journale blockieren den Modus unverändert, externer Rettungsstarter wird hier bewusst nicht aufgerufen (Altversion könnte Option ignorieren); regulärer Sicherheitsstart unverändert. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv. Keine parallelen Updates. CI und Integration offen.
+- [ ] P1 · Fehlerdiagnose | Folgepatch: begrenzter Auszug (16 KiB) aus eigener Startsitzung; feste Hinweise für Speicher/Inodes, Rechte, dpkg-Sperren, DNS, Qt/Wayland. PID-/Zeitbindung und keine fremden oder veralteten Logs im Startfehlerbericht; lesebeschränkte Auszüge und terminales Fehlerereignis auch bei nicht beschreibbarem Protokoll. Lokale fokussierte Regression: 112/112 PASS (Start, Update, Handshake, Tk-freier Kern, Debug-Verträge). Grundlage: Release-Archiv des exakten #335-Vorgängerstands plus bytegenau rekonstruierte Änderungen und zwei fehlende Debug-Referenzdateien aus GitHub; keine physische GUI-Abnahme. Neue Gesamt-CI, Trusted-Policy und Integration offen.
+
 ## NI-20261208-02 – Repository-Bereinigung und Informationspflege
 
 - [x] Bestand am 08.12.2026 vollständig auf Baum- und Branch-Ebene erfasst: 679 versionierte Dateien, 13 offene Issues, zunächst 137 Branches und ein offener PR. Nach #331: 136 Branches und 0 offene PRs; Werte sind datierte Momentaufnahmen.
