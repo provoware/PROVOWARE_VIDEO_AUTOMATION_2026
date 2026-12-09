@@ -169,8 +169,15 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
     tabs = window.main_tabs
     if not tabs.isVisible():
         problems.append("Dreistufige Hauptnavigation unsichtbar")
+    if tabs.tabText(2) != "3 · Produktion":
+        problems.append("Produktionsregister hat keine einheitliche Beschriftung")
+    if constrained and any(button.isVisibleTo(tabs) for button in tabs.findChildren(QToolButton)):
+        problems.append("Hauptnavigation zeigt seitliche Scrollpfeile")
     for index in range(tabs.count()):
-        actual = tabs.tabRect(index).width()
+        rect = tabs.tabRect(index)
+        if not tabs.rect().contains(rect):
+            problems.append(f"Register {index + 1} liegt außerhalb der Navigation")
+        actual = rect.width()
         needed = tabs.fontMetrics().horizontalAdvance(tabs.tabText(index)) + 14
         if actual + 2 < needed:
             problems.append(f"Register {index + 1} gekürzt: {actual}px statt {needed}px")

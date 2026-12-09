@@ -276,6 +276,17 @@ def build_main_ui(window) -> None:
             )
             if control.styleSheet() != style:
                 control.setStyleSheet(style)
+        tab_style = "QTabBar::tab { padding: 4px 6px; }" if compact_height else ""
+        if tabs.styleSheet() != tab_style:
+            tabs.setStyleSheet(tab_style)
+        for button in (window.start, window.cancel):
+            style = (
+                f"min-height: {max(44, button.fontMetrics().height() + 4)}px; "
+                "padding-top: 5px; padding-bottom: 5px;"
+                if compact_height else ""
+            )
+            if button.styleSheet() != style:
+                button.setStyleSheet(style)
         refresh_primary_action_caption(window)
         # The persistent next-step hint must show more than one line at 800x600.
         # It remains visible while the workflow itself can scroll vertically.
@@ -302,13 +313,6 @@ def build_main_ui(window) -> None:
         compact = value >= 150
         window.menuBar().setVisible(not compact)
         window.compact_menu.setVisible(compact)
-        names = (
-            ("1 · Dateien", "2 · Ausgabe", "3 · Start", "Übersicht")
-            if compact else
-            ("1 · Dateien", "2 · Ausgabe", "3 · Produktion", "Übersicht")
-        )
-        for index, name in enumerate(names):
-            window.main_tabs.setTabText(index, name)
         window.dashboard_note_hint.setVisible(value < 175)
         subtitle.setVisible(value <= 110)
         window.load_dashboard.frame.setVisible(not compact)
