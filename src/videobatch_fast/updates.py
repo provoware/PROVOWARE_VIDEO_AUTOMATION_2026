@@ -188,6 +188,12 @@ def _fsync_directory(path: Path) -> None:
     fsync_directory(path)
 
 
+def _sync_rename_parents(first: Path, second: Path) -> None:
+    _fsync_directory(first.parent)
+    if second.parent != first.parent:
+        _fsync_directory(second.parent)
+
+
 def _atomic_exchange_dirs(first: Path, second: Path) -> None:
     """Atomisch zwei vorhandene Verzeichnisse auf demselben Linux-Dateisystem tauschen.
 
@@ -215,6 +221,9 @@ def _atomic_exchange_dirs(first: Path, second: Path) -> None:
 _LEGACY_RESCUE_SHA256 = "d9d730d7069405890a9cc589fb8d23f25e753a70eeb75929782c832290dacfe1"
 # Exact published controller at main 783316e, before strict journal parsing.
 _PREVIOUS_RESCUE_SHA256 = "51aceecd4c25d3c75122cca2c46c89af0002dca239d79862236827a801e115a2"
+
+# Published controller from #337 and #338, before syncing both rename parents.
+_STRICT_JOURNAL_RESCUE_SHA256 = "ff7557aea0001bbd1bfbc28419da41e2236f5e80d2cfaf7a97ca4af45a238694"
 
 
 def _check_starter_file(path: Path) -> bytes | None:
@@ -267,7 +276,7 @@ def _ensure_independent_starter(install_root: Path) -> Path:
         _atomic_write(controller, controller_bytes, 0o700)
     elif existing_controller != controller_bytes:
         if hashlib.sha256(existing_controller).hexdigest() not in {
-            _LEGACY_RESCUE_SHA256, _PREVIOUS_RESCUE_SHA256,
+            _LEGACY_RESCUE_SHA256, _PREVIOUS_RESCUE_SHA256, _STRICT_JOURNAL_RESCUE_SHA256,
         }:
             raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {controller}")
         _migrate_independent_controller(controller, existing_controller, controller_bytes)
@@ -330,6 +339,13 @@ def recover_interrupted_update(install_root: Path, *, failed_start: bool = False
         raise OSError("Programmstartordner fehlt; keine automatische riskante Reparatur.")
     current = install_root.stat()
     if (current.st_dev, current.st_ino) == old_id:
+        # A previous rollback may have completed the rename but failed to sync.
+        if candidate.parent.is_symlink():
+            raise OSError("Update-Arbeitsordner ist ein symbolischer Link.")
+        if candidate.parent.exists():
+            _sync_rename_parents(install_root, candidate)
+        else:
+            _fsync_directory(parent)
         _remove_pending_update(journal)
         return False
     old_locations = []
@@ -349,7 +365,7 @@ def recover_interrupted_update(install_root: Path, *, failed_start: bool = False
             info = location.stat()
             if (info.st_dev, info.st_ino) == old_id:
                 _atomic_exchange_dirs(install_root, location)
-                _fsync_directory(parent)
+                _sync_rename_parents(install_root, location)
                 _remove_pending_update(journal)
                 return True
     raise OSError("Bisherige Installation nicht zweifelsfrei auffindbar; manuelle Diagnose nötig.")
@@ -521,11 +537,11 @@ def apply_update_package(
             # auf demselben Datenträger; kein nicht-atomarer Zwischenzustand.
             _atomic_exchange_dirs(install_root, candidate)
             exchanged = True
-            _fsync_directory(parent)
+            _sync_rename_parents(install_root, candidate)
             # Erst nach dem Austausch wird die alte Version gesichert.
             # Bei SIGKILL davor liegt sie weiterhin im Arbeitsordner.
             os.replace(candidate, backup)
-            _fsync_directory(parent)
+            _sync_rename_parents(backup, candidate)
             # Noch KEINE Bestätigung: erst der erste echte normale Qt-Start
             # beendet die Transaktion. Ein fehlerhafter Erststart fällt zurück.
             _write_report(journal, {
@@ -543,11 +559,13 @@ def apply_update_package(
                 old_location = backup if backup.exists() else candidate
                 if old_location.exists() and not old_location.is_symlink():
                     _atomic_exchange_dirs(install_root, old_location)
+                    _sync_rename_parents(install_root, old_location)
                     if old_location == backup:
                         # Hier liegt nach dem Rücktausch der fehlgeschlagene
                         # neue Kandidat, nicht die frühere Sicherung.
-                        os.replace(backup, work / "failed_candidate")
-                    _fsync_directory(parent)
+                        failed_candidate = work / "failed_candidate"
+                        os.replace(backup, failed_candidate)
+                        _sync_rename_parents(backup, failed_candidate)
             # Nach dokumentiertem Rückfall kann das Journal entfernt werden.
             if not exchanged or (install_root.exists() and install_root.stat().st_ino == old_stat.st_ino):
                 _remove_pending_update(journal)

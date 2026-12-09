@@ -4,6 +4,7 @@ import errno
 import hashlib
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -306,11 +307,8 @@ from pathlib import Path
 from unittest.mock import patch
 import videobatch_fast.updates as updater
 real_sync = updater._fsync_directory
-calls = 0
 def interrupted(parent):
-    global calls
-    calls += 1
-    if calls == 2:
+    if list(Path(sys.argv[2]).parent.glob('install.backup_*')):
         os._exit(93)
     real_sync(parent)
 with patch.object(updater, '_fsync_directory', side_effect=interrupted):
@@ -924,7 +922,7 @@ def test_ambiguous_update_journal_never_mutates_installation(
     assert original.read_bytes() == b"outside-original"
 
 
-def test_external_starter_preserves_both_known_predecessors(
+def test_external_starter_preserves_all_known_predecessors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = tmp_path / "install"
@@ -932,7 +930,7 @@ def test_external_starter_preserves_both_known_predecessors(
     wrapper = updates._ensure_independent_starter(root)
     controller = tmp_path / ".install.independent_start.py"
     current = controller.read_bytes()
-    for name in ("_LEGACY_RESCUE_SHA256", "_PREVIOUS_RESCUE_SHA256"):
+    for name in ("_LEGACY_RESCUE_SHA256", "_PREVIOUS_RESCUE_SHA256", "_STRICT_JOURNAL_RESCUE_SHA256"):
         previous = name.encode()
         digest = hashlib.sha256(previous).hexdigest()
         monkeypatch.setattr(updates, name, digest)
@@ -943,7 +941,7 @@ def test_external_starter_preserves_both_known_predecessors(
         assert archive.read_bytes() == previous and archive.stat().st_ino == inode
         assert controller.read_bytes() == current
         assert updates._ensure_independent_starter(root) == wrapper
-    assert len(list(tmp_path.glob(".install.independent_start.py.legacy-*"))) == 2
+    assert len(list(tmp_path.glob(".install.independent_start.py.legacy-*"))) == 3
 
 
 @pytest.mark.parametrize("failure", ["none", "enospc", "eio", "directory_eio", "kill"])
@@ -989,8 +987,8 @@ def sync(fd):
         raise OSError(errno.EIO, 'injected directory sync failure')
     return real_sync(fd)
 def report(path, payload):
-    if path.name == '.install.update_pending.json' and 'phase' not in payload:
-        seen.append('FIRST_JOURNAL')
+    if path.name == '.install.update_pending.json':
+        seen.append('AWAITING_FIRST_START' if 'phase' in payload else 'FIRST_JOURNAL')
     return real_report(path, payload)
 with patch('videobatch_fast.paths.state_dir', return_value=root.parent / 'state'), patch.object(os, 'fsync', side_effect=sync), patch.object(updates, '_write_report', side_effect=report):
     result = updates.apply_update_package(package, root, '2.8.1-rc1', timeout=20)
@@ -1019,6 +1017,10 @@ print(json.dumps({'success': result.success, 'message': result.message, 'seen': 
             ordered = [copied, copied.parent, copied.parent.parent, candidate, candidate.parent]
             positions = [max(i for i, value in enumerate(prefix) if value == str(p)) for p in ordered]
             assert positions == sorted(positions)
+            activation = seen[seen.index("FIRST_JOURNAL") + 1:seen.index("AWAITING_FIRST_START")]
+            # First journal write syncs install parent, then two cross-directory operations sync both.
+            parents = [str(candidate.parent.parent), str(candidate.parent)]
+            assert [path for path in activation if path in parents] == parents[:1] + parents * 2
             assert str(outside) not in seen
             assert (root / "version.txt").read_bytes() == b"new"
             assert (Path(result["backup"]) / "version.txt").read_bytes() == b"old"
@@ -1031,3 +1033,58 @@ print(json.dumps({'success': result.success, 'message': result.message, 'seen': 
     assert (nested / "copied.txt").read_bytes() == b"unchanged"
     assert not journal.exists()
     assert list(tmp_path.glob("install.backup_*")) == [older]
+
+
+@pytest.mark.parametrize("reader", ["application", "external"])
+def test_rollback_retries_work_directory_sync_before_removing_journal(tmp_path: Path, reader: str) -> None:
+    root = tmp_path / "install"
+    work = tmp_path / ".videobatch_update_pending"
+    candidate = work / "candidate"
+    backup = tmp_path / "install.backup_pending"
+    root.mkdir()
+    candidate.mkdir(parents=True)
+    (root / "version.txt").write_text("new")
+    (candidate / "version.txt").write_text("old")
+    old = candidate.stat()
+    journal = tmp_path / ".install.update_pending.json"
+    journal.write_text(json.dumps({
+        "schema_version": 1,
+        "install_root": str(root),
+        "candidate": str(candidate),
+        "backup": str(backup),
+        "old_device": old.st_dev,
+        "old_inode": old.st_ino,
+    }))
+    if reader == "application":
+        restore = recover_interrupted_update
+        sync_scope, sync_name = vars(updates), "_fsync_directory"
+    else:
+        rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+        restore = runpy.run_path(str(rescue))["_restore"]
+        sync_scope, sync_name = restore.__globals__, "_sync"
+    real_sync = sync_scope[sync_name]
+    seen = []
+
+    def sync(path: Path) -> None:
+        seen.append((path, journal.exists()))
+        if path == work:
+            raise OSError(errno.EIO, "injected work directory failure")
+        real_sync(path)
+
+    with patch.dict(sync_scope, {sync_name: sync}):
+        with pytest.raises(OSError, match="injected work directory failure"):
+            restore(root)
+    assert journal.is_file()
+    assert (root / "version.txt").read_text() == "old"
+    assert (candidate / "version.txt").read_text() == "new"
+
+    def retry_sync(path: Path) -> None:
+        seen.append((path, journal.exists()))
+        real_sync(path)
+
+    seen.clear()
+    with patch.dict(sync_scope, {sync_name: retry_sync}):
+        assert not restore(root)
+    assert (work, True) in seen
+    assert seen[-1] == (tmp_path, False)
+    assert not journal.exists()
