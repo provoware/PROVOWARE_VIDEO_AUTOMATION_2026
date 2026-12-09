@@ -476,7 +476,7 @@ def system_runtime_fallback(sink: EventSink) -> Path | None:
     completed = run_logged([sys.executable, "-c", code], sink, timeout=60)
     if completed.returncode == 0 and "SYSTEM_RUNTIME_FALLBACK_OK" in completed.stdout:
         sink.log("SYSTEM RUNTIME FALLBACK VERIFIED")
-        return Path(sys.executable).resolve()
+        return Path(sys.executable).absolute()
     return None
 
 
@@ -494,7 +494,7 @@ def _portable_runtime(sink: EventSink) -> Path | None:
     if completed.returncode or "PORTABLE_RUNTIME_VERIFIED" not in completed.stdout:
         raise BootstrapFailure("Die eingebettete portable Laufzeit ist beschädigt.")
     sink.log("PORTABLE RUNTIME VERIFIED")
-    return Path(sys.executable).resolve()
+    return Path(sys.executable).absolute()
 
 
 def _existing_runtime(sink: EventSink) -> tuple[Path, bool]:

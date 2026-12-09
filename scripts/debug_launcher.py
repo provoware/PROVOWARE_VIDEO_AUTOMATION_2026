@@ -15,7 +15,9 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from videobatch_fast.debug_runtime import RUNTIME, debug_enabled_from_config, show_incident_dialog
+from videobatch_fast.debug_runtime import (
+    RUNTIME, debug_enabled_from_config, read_report_excerpt, show_incident_dialog,
+)
 
 STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "VideoBatchFast"
 _UI_READY_RE = re.compile(r"UI_READY pid=(\d+)")
@@ -148,8 +150,8 @@ def _failure_context(
         "Starter-Rückgabecode": returncode,
         "Bootstrap-Log dieser Sitzung": bootstrap_log or "nicht gefunden",
         "Application-Log dieser Sitzung": application_log or "nicht gefunden",
-        "Bootstrap-Logauszug": _tail(bootstrap_log),
-        "Application-Logauszug": _tail(application_log),
+        "Bootstrap-Logauszug": read_report_excerpt(bootstrap_log),
+        "Application-Logauszug": read_report_excerpt(application_log),
     }
 
 

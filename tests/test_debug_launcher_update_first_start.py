@@ -428,3 +428,24 @@ def test_debug_tail_is_bounded_and_ignores_symlinks(tmp_path: Path) -> None:
     link = tmp_path / "link"
     link.symlink_to(log)
     assert launcher._tail(link) == ""
+
+
+def test_bootstrap_uses_the_same_python_path_after_verifying_both_fallbacks(monkeypatch, tmp_path: Path) -> None:
+    import subprocess
+    from unittest.mock import Mock
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    base_python = tmp_path / "system-python"
+    base_python.touch()
+    venv_python = tmp_path / "private-python"
+    venv_python.symlink_to(base_python)
+    monkeypatch.setattr(bootstrap.sys, "executable", str(venv_python))
+    monkeypatch.setenv("VIDEOBATCH_PORTABLE", "1")
+    cases = (
+        (bootstrap.system_runtime_fallback, "SYSTEM_RUNTIME_FALLBACK_OK"),
+        (bootstrap._portable_runtime, "PORTABLE_RUNTIME_VERIFIED"),
+    )
+    for fallback, marker in cases:
+        with patch.object(bootstrap, "run_logged", return_value=subprocess.CompletedProcess([], 0, stdout=marker)) as probe:
+            assert fallback(Mock()) == venv_python
+            assert probe.call_args.args[0][0] == str(venv_python)

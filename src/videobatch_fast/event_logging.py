@@ -13,13 +13,22 @@ from .paths import state_dir
 from .safe_io import atomic_write_json
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-SECRET_RE = re.compile(r"(?i)(token|password|secret|api[_-]?key)\s*[:=]\s*\S+")
+SECRET_RE = re.compile(
+    r"(?i)\b((?:access[_-]?|refresh[_-]?)?token|password|secret|api[_-]?key"
+    r"|(?:proxy[-_])?authorization)[\"']?[ \t]*[:=][^\r\n]*"
+)
+URL_CREDENTIALS_RE = re.compile(r"(?i)(\b(?:https?|socks5h?)://)[^\s/@]+@")
 HOME = str(Path.home())
 
 
+def redact_credentials(value: str) -> str:
+    text = ANSI_RE.sub("", value).replace("\x00", "")
+    text = URL_CREDENTIALS_RE.sub(r"\1<entfernt>@", text)
+    return SECRET_RE.sub(lambda match: f"{match.group(1)}=<entfernt>", text)
+
+
 def safe_text(value: Any, limit: int = 4000) -> str:
-    text = ANSI_RE.sub("", str(value)).replace("\x00", "")
-    text = SECRET_RE.sub(lambda m: f"{m.group(1)}=<entfernt>", text)
+    text = redact_credentials(str(value))
     if HOME and HOME != "/":
         text = text.replace(HOME, "~")
     text = "".join(ch if ch in "\n\t" or ord(ch) >= 32 else " " for ch in text)
