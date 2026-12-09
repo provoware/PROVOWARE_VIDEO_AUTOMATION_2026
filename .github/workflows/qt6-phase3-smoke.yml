@@ -503,7 +503,8 @@ jobs:
           PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 dbus-run-session -- timeout 90s ./STARTEN.sh --no-repair \
             2>&1 | tee "$RUNNER_TEMP/starten-no-repair.log"
           grep -R -F 'NO_REPAIR: keine Launcherpflege oder Paketinstallation' "$XDG_STATE_HOME/VideoBatchFast/logs"
-          grep -E 'BOOTSTRAP_READY pid=[0-9]+ mode=normal' "$RUNNER_TEMP/starten-no-repair.log"
+          grep -R -E --include='bootstrap_*.log' 'UI_READY pid=[0-9]+ safe_mode=False payload=' \
+            "$XDG_STATE_HOME/VideoBatchFast/logs"
           grep -F 'Die Anwendung wurde regulär beendet.' "$RUNNER_TEMP/starten-no-repair.log"
           test ! -e "$XDG_STATE_HOME/VideoBatchFast/installer"
 
