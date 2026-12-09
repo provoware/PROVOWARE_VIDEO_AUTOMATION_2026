@@ -2,7 +2,8 @@
 
 ## P0 · Update-Journal #255 – eindeutige Wiederherstellungsdaten (09.12.2026)
 
-- [ ] Doppelte JSON-Schlüssel in allen drei Journal-Lesern zurückweisen; Originale, Sicherung und Journal unverändert lassen. Zwei bekannte Controller-Vorgänger per SHA-256 akzeptieren und separat dauerhaft sichern. 35 fokussierte Tests in isoliertem Paket-Labor bestanden (17 neue Fälle, ältere Paketbasis; vollständiger Main-Kandidat noch in CI zu prüfen). Kein Abschluss ohne exakte Kandidaten-CI und Main-Nachprüfung. #336 separat blockiert; reale Qt-Update-Erststart- und restliche Ausfallmatrix bleiben offen.
+- [x] #337 – Doppelte JSON-Schlüssel in allen drei Journal-Lesern zurückweisen; Originale, Sicherung und Journal unverändert lassen. Zwei bekannte Controller-Vorgänger per SHA-256 akzeptieren und separat dauerhaft sichern. 329 Kernregressionen, 18/18 reguläre PR-Jobs, 5/5 Main-Jobs PASS; integriert `3963feb94ffc5626dfbaa118bf1948a9b82df643`, alle sieben geänderten Blobs identisch. #336 separat offen.
+- [ ] P0 #255 – Kandidaten-Dauerhaftigkeit vor Journal: Kopierte unveränderte Dateien, verschachtelte Verzeichnisse und Arbeitsordner vor Aktivierung per fsync sichern, Linkziele nicht verfolgen. Fehlende Synchronisation am byteidentischen Main-Modul reproduziert: 5/5 neue Fälle zunächst FAIL (fehlende Aufrufgrenze, nicht erreichte ENOSPC/EIO-/Abbruchinjektionen). Lokaler Patch: 56/56 isolierte Tests einschließlich 5/5 neuer Fälle PASS, py_compile PASS; ältere Testpaketbasis, vollständige Kandidaten-CI ausstehend. Echte Stromabschaltung, beidseitige Verzeichnis-Synchronisation der Umschaltoperationen und realer Qt-Update-Erststart bleiben separat zu prüfen.
 
 ## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
 
