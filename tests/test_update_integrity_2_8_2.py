@@ -868,3 +868,79 @@ def test_real_atomic_compact_update_and_preservation(tmp_path: Path, monkeypatch
         assert not list(tmp_path.glob("install.backup_*"))
     assert (root / "version.txt").read_bytes() == b"old"
     assert (root / "version.txt").stat().st_mode & 0o777 == 0o644
+
+
+@pytest.mark.parametrize("reader", ["external", "recover", "confirm", "rollback"])
+@pytest.mark.parametrize("duplicate", ["phase", "old_inode", "identical", "nested"])
+def test_ambiguous_update_journal_never_mutates_installation(
+    tmp_path: Path, reader: str, duplicate: str,
+) -> None:
+    root = tmp_path / "install"
+    backup = tmp_path / "install.backup_previous"
+    for directory, version in ((root, "new"), (backup, "old")):
+        (directory / "scripts").mkdir(parents=True)
+        (directory / "version.txt").write_text(version)
+        (directory / "scripts/debug_launcher.py").write_text(
+            "from pathlib import Path\nPath('started').write_text('yes')\n"
+        )
+    info = backup.stat()
+    record = {
+        "schema_version": 1, "install_root": str(root),
+        "candidate": str(tmp_path / ".videobatch_update_test/candidate"),
+        "backup": str(backup), "phase": "awaiting_first_start",
+        "old_device": info.st_dev, "old_inode": info.st_ino,
+    }
+    additions = {
+        "phase": ', "phase": "exchanging"',
+        "old_inode": f', "old_inode": {root.stat().st_ino}',
+        "identical": ', "phase": "awaiting_first_start"',
+        "nested": ', "metadata": {"key": 1, "key": 2}',
+    }
+    raw = (json.dumps(record)[:-1] + additions[duplicate] + "}").encode()
+    journal = tmp_path / ".install.update_pending.json"
+    journal.write_bytes(raw)
+    original = tmp_path / "original.wav"
+    original.write_bytes(b"outside-original")
+    if reader == "external":
+        rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+        result = subprocess.run(
+            [sys.executable, str(rescue), str(root)],
+            capture_output=True, text=True, timeout=20,
+        )
+        assert result.returncode == 78, result.stderr
+        assert "doppelte JSON-Schlüssel" in result.stderr
+    else:
+        with pytest.raises(ValueError, match="doppelte JSON-Schlüssel"):
+            if reader == "recover":
+                recover_interrupted_update(root)
+            else:
+                finish_local_update_first_start(root, normal_ui_ready=reader == "confirm")
+    assert root.stat().st_ino != info.st_ino
+    assert backup.stat().st_ino == info.st_ino
+    assert (root / "version.txt").read_text() == "new"
+    assert (backup / "version.txt").read_text() == "old"
+    assert journal.read_bytes() == raw
+    assert not (root / "started").exists() and not (backup / "started").exists()
+    assert original.read_bytes() == b"outside-original"
+
+
+def test_external_starter_preserves_both_known_predecessors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    wrapper = updates._ensure_independent_starter(root)
+    controller = tmp_path / ".install.independent_start.py"
+    current = controller.read_bytes()
+    for name in ("_LEGACY_RESCUE_SHA256", "_PREVIOUS_RESCUE_SHA256"):
+        previous = name.encode()
+        digest = hashlib.sha256(previous).hexdigest()
+        monkeypatch.setattr(updates, name, digest)
+        controller.write_bytes(previous)
+        inode = controller.stat().st_ino
+        assert updates._ensure_independent_starter(root) == wrapper
+        archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+        assert archive.read_bytes() == previous and archive.stat().st_ino == inode
+        assert controller.read_bytes() == current
+        assert updates._ensure_independent_starter(root) == wrapper
+    assert len(list(tmp_path.glob(".install.independent_start.py.legacy-*"))) == 2
