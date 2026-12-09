@@ -21,17 +21,6 @@ STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "
 _UI_READY_RE = re.compile(r"UI_READY pid=(\d+)")
 
 
-def _latest_file(directory: Path, pattern: str) -> Path | None:
-    try:
-        candidates = [path for path in directory.glob(pattern) if path.is_file() and not path.is_symlink()]
-    except OSError:
-        return None
-    try:
-        return max(candidates, key=lambda path: path.stat().st_mtime, default=None)
-    except OSError:
-        return None
-
-
 def _latest_file_since(directory: Path, pattern: str, since: float) -> Path | None:
     try:
         candidates = [
@@ -49,11 +38,20 @@ def _latest_file_since(directory: Path, pattern: str, since: float) -> Path | No
         return None
 
 
+def _session_log(kind: str, bootstrap_pid: int, started_at: float) -> Path | None:
+    pattern = (f"bootstrap_*_{bootstrap_pid}_*.log" if kind == "bootstrap"
+               else f"application_{bootstrap_pid}-*.log")
+    return _latest_file_since(STATE / "logs", pattern, started_at)
+
+
 def _tail(path: Path | None, limit: int = 20_000) -> str:
-    if path is None:
+    if path is None or path.is_symlink():
         return ""
     try:
-        return path.read_text(encoding="utf-8", errors="replace")[-limit:]
+        with path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - limit))
+            return handle.read(limit).decode("utf-8", errors="replace")
     except OSError:
         return ""
 
@@ -143,17 +141,15 @@ def _diagnostic_action() -> None:
         print(f"[DEBUG] Systemdiagnose konnte nicht gestartet werden: {exc}", file=sys.stderr)
 
 
-def _failure_context(returncode: int) -> dict[str, object]:
-    bootstrap_log = _latest_file(STATE / "logs", "bootstrap_*.log")
-    application_log = _latest_file(STATE / "logs", "application_*.log")
-    startup_report = STATE / "startup" / "latest.json"
+def _failure_context(
+    returncode: int, bootstrap_log: Path | None = None, application_log: Path | None = None,
+) -> dict[str, object]:
     return {
         "Starter-Rückgabecode": returncode,
-        "Letzter Bootstrap-Log": bootstrap_log or "nicht gefunden",
-        "Letzter Application-Log": application_log or "nicht gefunden",
+        "Bootstrap-Log dieser Sitzung": bootstrap_log or "nicht gefunden",
+        "Application-Log dieser Sitzung": application_log or "nicht gefunden",
         "Bootstrap-Logauszug": _tail(bootstrap_log),
         "Application-Logauszug": _tail(application_log),
-        "Startup-Report": _tail(startup_report),
     }
 
 
@@ -162,7 +158,6 @@ def _monitor_application(
     application_log: Path | None,
     bootstrap_log: Path | None,
     clean_marker: Path,
-    started_at: float,
 ) -> None:
     RUNTIME.verbose(
         f"Der laufende Anwendungsprozess wird überwacht · PID {pid}.",
@@ -175,10 +170,6 @@ def _monitor_application(
         if not debug_enabled_from_config(default=True):
             RUNTIME.set_enabled(False)
             return
-        if application_log is None:
-            application_log = _latest_file_since(
-                STATE / "logs", "application_*.log", started_at
-            )
         offset = _stream_file(application_log, offset, prefix="APP")
         time.sleep(0.2)
 
@@ -284,12 +275,18 @@ def _finish_local_update_boot(bootstrap_log: Path | None, *, started: bool) -> i
 
 
 def main() -> int:
+    no_repair = "--no-repair" in sys.argv[1:]
+    if no_repair:
+        journal = ROOT.parent / f".{ROOT.name}.update_pending.json"
+        if journal.exists() or journal.is_symlink():
+            print("VideoBatch: Offenes Update. Bitte normalen Sicherheitsstart verwenden.", file=sys.stderr, flush=True)
+            return 78
     # Vor Qt/Bootstrap unterbrochene lokale Updates anhand eines außerhalb
     # des getauschten Programmordners gespeicherten Journals zurückholen.
     # Bei widersprüchlichen Belegen niemals automatisch Ordner überschreiben.
     try:
         from videobatch_fast.updates import recover_interrupted_update
-        if recover_interrupted_update(ROOT):
+        if not no_repair and recover_interrupted_update(ROOT):
             print("VideoBatch: Unterbrochenes Update erkannt. Vorherige Installation wieder startbar.", flush=True)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"VideoBatch: Update-Wiederanlauf blockiert: {exc}", file=sys.stderr, flush=True)
@@ -357,18 +354,23 @@ def main() -> int:
     bootstrap_log: Path | None = None
     bootstrap_offset = 0
     while process.poll() is None:
-        latest = _latest_file_since(STATE / "logs", "bootstrap_*.log", started_at)
+        latest = _session_log("bootstrap", process.pid, started_at)
         if latest is not None:
             if latest != bootstrap_log:
                 bootstrap_log = latest
                 bootstrap_offset = 0
             bootstrap_offset = _stream_file(bootstrap_log, bootstrap_offset, prefix="BOOTSTRAP")
         time.sleep(0.15)
+    latest = _session_log("bootstrap", process.pid, started_at)
+    if latest is not None and latest != bootstrap_log:
+        bootstrap_log = latest
+        bootstrap_offset = 0
     _stream_file(bootstrap_log, bootstrap_offset, prefix="BOOTSTRAP")
+    application_log = _session_log("application", process.pid, started_at)
     returncode = int(process.returncode or 0)
 
     try:
-        rollback_result = _finish_local_update_boot(bootstrap_log, started=(returncode == 0))
+        rollback_result = None if no_repair else _finish_local_update_boot(bootstrap_log, started=(returncode == 0))
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         print(f"VideoBatch: Update-Erststart nicht sicher abschließbar: {exc}", file=sys.stderr, flush=True)
         return 78
@@ -376,12 +378,12 @@ def main() -> int:
         return rollback_result
 
     if returncode != 0:
-        context = _failure_context(returncode)
+        context = _failure_context(returncode, bootstrap_log, application_log)
         incident = RUNTIME.capture_message(
             what="VideoBatch konnte den Start nicht erfolgreich abschließen.",
             how=(
                 f"Die bestehende Bootstrap-Routine wurde beendet und lieferte Rückgabecode {returncode}. "
-                "Die letzten Bootstrap-, Application- und Startup-Daten wurden automatisch in diesen Bericht übernommen."
+                "Vorhandene Bootstrap- und Application-Logs dieser Startsitzung wurden in diesen Bericht übernommen."
             ),
             where="STARTEN.sh → scripts/debug_launcher.py → scripts/bootstrap.py",
             solutions=(
@@ -414,7 +416,6 @@ def main() -> int:
         return 0
 
     pid = _ready_pid(bootstrap_log)
-    application_log = _latest_file_since(STATE / "logs", "application_*.log", started_at)
     if pid is None:
         RUNTIME.verbose(
             "Die Anwendung läuft, ihre Prozess-ID konnte aber nicht aus dem Bootstrap-Log gelesen werden.",
@@ -425,7 +426,7 @@ def main() -> int:
         )
         return 0
 
-    _monitor_application(pid, application_log, bootstrap_log, clean_marker, started_at)
+    _monitor_application(pid, application_log, bootstrap_log, clean_marker)
     return 0
 
 

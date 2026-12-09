@@ -12,6 +12,7 @@ case "${1:-}" in
             'VideoBatch Fast – sicherer Start' \
             '  bash ./STARTEN.sh          Prüfen, bei Bedarf reparieren und starten' \
             '  bash ./STARTEN.sh --check  Nur vorhandene Komponenten prüfen' \
+            '  bash ./STARTEN.sh --no-repair  Start ohne automatische Installationen' \
             '  bash ./STARTEN.sh --help   Diese Hilfe anzeigen'
         exit 0
         ;;
@@ -35,6 +36,16 @@ case "${1:-}" in
         export PYTHONDONTWRITEBYTECODE=1
         exec "$BOOTSTRAP_PYTHON" -B "$DIAGNOSTICS" --brief
         ;;
+    --no-repair)
+        if [[ $# -ne 1 ]]; then exit 2; fi
+        JOURNAL="$(dirname -- "$ROOT_DIR")/.$(basename -- "$ROOT_DIR").update_pending.json"
+        if [[ -e "$JOURNAL" || -L "$JOURNAL" ]]; then
+            printf '%s\n' 'Update noch nicht abgeschlossen. Kein Start ohne Reparatur.' \
+                'Für die Wiederherstellung den normalen Starter verwenden.' >&2
+            exit 78
+        fi
+        export PYTHONDONTWRITEBYTECODE=1
+        ;;
     --check-only)
         # Historischer interner Lifecycle-Test: echte UI_READY-Meldung nötig.
         if [[ $# -ne 1 ]]; then exit 2; fi
@@ -52,7 +63,9 @@ esac
 # Der außerhalb des austauschbaren Programmordners liegende Starter bleibt
 # verwendbar, auch wenn ein Update scripts/debug_launcher.py beschädigt.
 EXTERNAL_STARTER="$(dirname -- "$ROOT_DIR")/.$(basename -- "$ROOT_DIR").independent_start.py"
-if [[ -f "$EXTERNAL_STARTER" && ! -L "$EXTERNAL_STARTER" ]]; then
+# Ohne Reparatur keinen externen Altstarter aufrufen, der diese Option
+# möglicherweise noch nicht kennt. Normale Updates behalten ihren Rettungsweg.
+if [[ "${1:-}" != --no-repair && -f "$EXTERNAL_STARTER" && ! -L "$EXTERNAL_STARTER" ]]; then
     if ! command -v "$BOOTSTRAP_PYTHON" >/dev/null 2>&1; then
         printf 'Python 3 fehlt: %s\\n' "$BOOTSTRAP_PYTHON" >&2
         exit 127

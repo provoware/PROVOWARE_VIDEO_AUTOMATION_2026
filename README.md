@@ -32,6 +32,8 @@
 
 **Nur prüfen (ohne Programmstart, Reparatur oder Update-Rückfall):** `bash ./STARTEN.sh --check`. Hilfe: `bash ./STARTEN.sh --help`. Ein offenes Update wird gemeldet und bleibt unangetastet. Der externe Sicherheitsstarter ist für Wiederherstellung und normalen Start bestimmt, nicht für diesen Prüfmodus.
 
+**Ohne automatische Installationen starten:** `bash ./STARTEN.sh --no-repair`. Nur vorhandene, verifizierte Qt-Laufzeit verwenden; kein apt-/pip-Reparaturversuch, keine automatische Launcherpflege. Fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv. Bei offenem Update stattdessen den normalen Sicherheitsstart nutzen; keine parallele Aktualisierung während des Starts. Startfehler liefern, soweit erkennbar, einen konkreten Hinweis aus dem eigenen Startprotokoll.
+
 **Ebene 1 · Zum direkten Kopieren.** Öffne zuerst den **vollständig entpackten Projektordner** im Dateimanager. Klicke dort mit der rechten Maustaste und wähle **„Terminal hier öffnen“** (Bezeichnung kann abweichen). Führe die Befehle einzeln aus. **Für den normalen Start genügen die Schritte 1–3.**
 
 1. **Ordner prüfen** · Pflicht. Dieser Befehl zeigt die Startdatei an:

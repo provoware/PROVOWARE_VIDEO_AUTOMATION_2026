@@ -28,6 +28,10 @@ from videobatch_fast.linux_installation import normalize_linux_installation  # n
 from videobatch_fast.probe import ffmpeg_path, ffprobe_path  # noqa: E402
 from videobatch_fast.startup_handshake import read_ready_marker  # noqa: E402
 
+NO_REPAIR = "--no-repair" in sys.argv
+if NO_REPAIR:
+    sys.argv.remove("--no-repair")
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 CHECK_ONLY = "--check-only" in sys.argv
 if CHECK_ONLY:
     sys.argv.remove("--check-only")
@@ -79,8 +83,14 @@ class EventSink:
         self.events.put(("done", (pid, safe_mode)))
 
     def failed(self, message: str) -> None:
-        self.log("FAILED: " + message)
-        self.events.put(("failed", message))
+        hint = startup_error_hint(message + "\n" + _tail(self.log_path, 16_384))
+        detail = message + (f"\nHinweis: {hint}" if hint else "")
+        try:
+            self.log("FAILED: " + detail)
+        except OSError as exc:
+            print(f"Startprotokoll nicht schreibbar: {exc}", file=sys.stderr, flush=True)
+        finally:
+            self.events.put(("failed", detail))
 
 
 class KDialogProgress:
@@ -365,7 +375,7 @@ def _confirm_online_system_repair(packages: list[str], sink: EventSink) -> bool:
     return completed.returncode == 0
 
 
-def ensure_system_dependencies(sink: EventSink) -> bool:
+def ensure_system_dependencies(sink: EventSink, *, allow_repair: bool = True) -> bool:
     """Repair missing or functionally broken Kubuntu dependencies once."""
     missing = _missing_system_packages(sink)
     media_issues = _ffmpeg_stack_issues()
@@ -376,6 +386,9 @@ def ensure_system_dependencies(sink: EventSink) -> bool:
         sink.log("SYSTEM DEPENDENCIES MISSING: " + ", ".join(missing))
     if media_issues:
         sink.log("MEDIA STACK ISSUES: " + " | ".join(media_issues))
+    if not allow_repair:
+        sink.log("SYSTEM DEPENDENCY REPAIR skipped: --no-repair")
+        return False
     repair_packages = list(missing)
     if media_issues and "ffmpeg" not in repair_packages:
         repair_packages.append("ffmpeg")
@@ -484,10 +497,27 @@ def _portable_runtime(sink: EventSink) -> Path | None:
     return Path(sys.executable).resolve()
 
 
-def ensure_runtime(sink: EventSink, *, maximum_attempts: int = 2) -> tuple[Path, bool]:
+def _existing_runtime(sink: EventSink) -> tuple[Path, bool]:
+    """Use only already installed and verified Python/Qt runtimes."""
+    try:
+        python = toolchain_python("runtime", sink)
+        check = run_logged([str(python), str(TOOLCHAIN), "gate", "--scope", "runtime", "--quiet"], sink, timeout=120)
+        if check.returncode == 0:
+            return python, False
+    except BootstrapFailure as exc:
+        sink.log(f"Vorhandene Laufzeit nicht verifiziert: {exc}")
+    fallback = system_runtime_fallback(sink)
+    if fallback is not None:
+        return fallback, True
+    raise BootstrapFailure("Keine verifizierte Qt-Laufzeit vorhanden. --no-repair verhindert die Installation.")
+
+
+def ensure_runtime(sink: EventSink, *, maximum_attempts: int = 2, allow_repair: bool = True) -> tuple[Path, bool]:
     portable = _portable_runtime(sink)
     if portable is not None:
         return portable, False
+    if not allow_repair:
+        return _existing_runtime(sink)
     base = [sys.executable, str(TOOLCHAIN), "prepare", "--scope", "runtime", "--auto-repair", "--quiet"]
     completed = run_logged(base, sink)
     attempt = 1
@@ -548,10 +578,33 @@ def run_startup_probe(python: Path, sink: EventSink) -> dict[str, Any]:
 
 def _tail(path: Path, limit: int = 5000) -> str:
     try:
-        value = path.read_text(encoding="utf-8", errors="replace")
+        with path.open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - limit))
+            return handle.read(limit).decode("utf-8", errors="replace")
     except OSError:
         return ""
-    return value[-limit:]
+
+
+def startup_error_hint(text: str) -> str:
+    """Classify symptoms, never repeat raw log lines in the suggested action."""
+    text = text.casefold()
+    patterns = (
+        (("enospc", "no space left on device", "errno 28"),
+         "Speicherplatz oder freie Inodes prüfen (df -h und df -i). Keine Originalmedien löschen."),
+        (("could not get lock", "unable to acquire the dpkg", "dpkg frontend lock", "dpkg lock"),
+         "Die Paketverwaltung ist belegt. Laufenden Paketvorgang abschließen lassen; keine Sperrdateien löschen."),
+        (("eacces", "permission denied", "errno 13", "zugriff verweigert"),
+         "Zugriffsrechte des Projekt- und Benutzerordners prüfen. Nicht mit sudo starten."),
+        (("could not resolve", "temporary failure in name resolution", "eai_again", "network is unreachable"),
+         "Netzwerk oder DNS prüfen. Für einen reinen Offline-Start nur vorhandene Laufzeit verwenden."),
+        (("qt.qpa.plugin", "failed to create wl_display", "wayland display", "wayland_display", "libegl.so", "libxkbcommon"),
+         "Grafische KDE-/Wayland-Sitzung und Qt-Systembibliotheken prüfen. Nicht auf X11 erzwingen."),
+    )
+    for needles, hint in patterns:
+        if any(needle in text for needle in needles):
+            return hint
+    return ""
 
 
 def launch_application(
@@ -624,7 +677,11 @@ def launch_application(
 
 
 def worker(sink: EventSink) -> None:
-    lock_handle = acquire_lock()
+    try:
+        lock_handle = acquire_lock()
+    except OSError as exc:
+        sink.failed(f"Startsperre nicht verfügbar: {exc}")
+        return
     if lock_handle is None:
         sink.failed("Ein anderer Startvorgang arbeitet noch. Das vorhandene Fenster bleibt erhalten.")
         return
@@ -632,12 +689,16 @@ def worker(sink: EventSink) -> None:
         sink.stage(1, "Programmpaket und Kubuntu-Wayland-System prüfen")
         verify_project()
         startup_contract = load_startup_contract()
-        install_user_launchers(sink)
-        system_ready = ensure_system_dependencies(sink)
+        if NO_REPAIR:
+            sink.log("NO_REPAIR: keine Launcherpflege oder Paketinstallation")
+            system_ready = ensure_system_dependencies(sink, allow_repair=False)
+        else:
+            install_user_launchers(sink)
+            system_ready = ensure_system_dependencies(sink)
 
-        sink.stage(2, "Qt-Laufzeit automatisch vorbereiten")
+        sink.stage(2, "Vorhandene Qt-Laufzeit prüfen" if NO_REPAIR else "Qt-Laufzeit automatisch vorbereiten")
         attempts = int(startup_contract["policy"].get("maximum_automatic_repair_attempts", 2))
-        python, runtime_fallback = ensure_runtime(sink, maximum_attempts=attempts)
+        python, runtime_fallback = ensure_runtime(sink, maximum_attempts=attempts, allow_repair=not NO_REPAIR)
 
         sink.stage(3, "Projekt und Medienfunktionen prüfen")
         report = run_startup_probe(python, sink)
@@ -696,6 +757,7 @@ def terminal_main(events: queue.Queue[tuple[str, Any]], sink: EventSink) -> int:
             return 0
         elif kind == "failed":
             print("VideoBatch konnte den Start nicht selbstständig abschließen.", file=sys.stderr)
+            print(str(payload), file=sys.stderr)
             print(f"Protokoll: {sink.log_path}", file=sys.stderr)
             return 1
 
@@ -725,12 +787,18 @@ def kdialog_main(events: queue.Queue[tuple[str, Any]], sink: EventSink) -> int:
 
 
 def main() -> int:
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    log_path = LOG_DIR / f"bootstrap_{stamp}.log"
+    log_path = LOG_DIR / f"bootstrap_{stamp}_{os.getpid()}_{time.time_ns()}.log"
     events: queue.Queue[tuple[str, Any]] = queue.Queue()
     sink = EventSink(events, log_path)
-    sink.log(f"VideoBatch Wayland bootstrap started {datetime.now().isoformat()}")
+    try:
+        sink.log(f"VideoBatch Wayland bootstrap started {datetime.now().isoformat()}")
+    except OSError as exc:
+        print(f"Startprotokoll nicht schreibbar: {exc}", file=sys.stderr)
+        hint = startup_error_hint(str(exc))
+        if hint:
+            print(f"Hinweis: {hint}", file=sys.stderr)
+        return 1
     progress = KDialogProgress()
     return kdialog_main(events, sink) if progress.available else terminal_main(events, sink)
 
