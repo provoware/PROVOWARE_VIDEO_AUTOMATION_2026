@@ -14,7 +14,8 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import (
-    QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QStyleOptionComboBox, QToolButton,
+    QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QStyleOptionComboBox,
+    QStyleOptionTab, QToolButton,
 )
 
 from videobatch_fast.qt_phase3 import VideoBatchQtPhase3Window
@@ -177,8 +178,10 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
         rect = tabs.tabRect(index)
         if not tabs.rect().contains(rect):
             problems.append(f"Register {index + 1} liegt außerhalb der Navigation")
-        actual = rect.width()
-        needed = tabs.fontMetrics().horizontalAdvance(tabs.tabText(index)) + 14
+        option = QStyleOptionTab()
+        tabs.initStyleOption(option, index)
+        actual = tabs.style().subElementRect(QStyle.SubElement.SE_TabBarTabText, option, tabs).width()
+        needed = tabs.fontMetrics().horizontalAdvance(tabs.tabText(index))
         if actual + 2 < needed:
             problems.append(f"Register {index + 1} gekürzt: {actual}px statt {needed}px")
     for button in (*window.findChildren(QPushButton), *window.findChildren(QToolButton)):

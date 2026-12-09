@@ -234,7 +234,8 @@ def main() -> int:
         window.resize(800, 600)
         app.processEvents()
         assert window.main_tabs.tabText(3) == "Übersicht"
-        assert sum(window.main_tabs.tabRect(i).width() for i in range(4)) <= window.main_tabs.width()
+        tab_widths = [window.main_tabs.tabRect(index).width() for index in range(4)]
+        assert sum(tab_widths) <= window.main_tabs.width(), (window.main_tabs.width(), tab_widths)
         assert not window.dashboard_note_hint.isVisibleTo(window)
         input_bottom = window.dashboard_note_input.mapTo(window, QPoint(0, 0)).y() + window.dashboard_note_input.height()
         footer_top = window.action_footer_scroll.mapTo(window, QPoint(0, 0)).y()

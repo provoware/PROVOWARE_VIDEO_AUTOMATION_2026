@@ -276,7 +276,7 @@ def build_main_ui(window) -> None:
             )
             if control.styleSheet() != style:
                 control.setStyleSheet(style)
-        tab_style = "QTabBar::tab { padding: 4px 6px; }" if compact_height else ""
+        tab_style = "QTabBar::tab { padding: 4px 2px; }" if small_large else ""
         if tabs.styleSheet() != tab_style:
             tabs.setStyleSheet(tab_style)
         for button in (window.start, window.cancel):
