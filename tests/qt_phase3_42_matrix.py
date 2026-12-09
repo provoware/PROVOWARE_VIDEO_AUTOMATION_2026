@@ -14,7 +14,8 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import (
-    QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QStyleOptionComboBox, QToolButton,
+    QApplication, QLabel, QPushButton, QStyle, QStyleOptionButton, QStyleOptionComboBox,
+    QStyleOptionTab, QToolButton,
 )
 
 from videobatch_fast.qt_phase3 import VideoBatchQtPhase3Window
@@ -169,9 +170,18 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
     tabs = window.main_tabs
     if not tabs.isVisible():
         problems.append("Dreistufige Hauptnavigation unsichtbar")
+    if tabs.tabText(2) != "3 · Produktion":
+        problems.append("Produktionsregister hat keine einheitliche Beschriftung")
+    if constrained and any(button.isVisibleTo(tabs) for button in tabs.findChildren(QToolButton)):
+        problems.append("Hauptnavigation zeigt seitliche Scrollpfeile")
     for index in range(tabs.count()):
-        actual = tabs.tabRect(index).width()
-        needed = tabs.fontMetrics().horizontalAdvance(tabs.tabText(index)) + 14
+        rect = tabs.tabRect(index)
+        if not tabs.rect().contains(rect):
+            problems.append(f"Register {index + 1} liegt außerhalb der Navigation")
+        option = QStyleOptionTab()
+        tabs.initStyleOption(option, index)
+        actual = tabs.style().subElementRect(QStyle.SubElement.SE_TabBarTabText, option, tabs).width()
+        needed = tabs.fontMetrics().horizontalAdvance(tabs.tabText(index))
         if actual + 2 < needed:
             problems.append(f"Register {index + 1} gekürzt: {actual}px statt {needed}px")
     for button in (*window.findChildren(QPushButton), *window.findChildren(QToolButton)):
