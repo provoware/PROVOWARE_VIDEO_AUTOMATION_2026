@@ -1,19 +1,17 @@
-# Aktueller Entwicklungsstatus · 08.12.2026
+# Aktueller Entwicklungsstatus · 09.12.2026
 
-**Version:** 2.8.3-rc24 · Entwicklungsstand, keine Stable-Freigabe.
+**Version:** 2.8.3-rc24 · Entwicklungsstand.
 
 | Nachweis | Geprüfter Stand |
 |---|---|
-| Main nach #331 | `a41dd64b3e0c703507a3c6811488bd4ad73262f6` |
-| PR-HEAD | `aa456ac4cf1f9dd1f002db413eaae1ef60d90631` · 12/12 CI-Checks, identischer Git-Baum |
-| Main-Nachprüfung | 5/5 reguläre Checks; Kommentar-Dispatch erwartungsgemäß übersprungen |
-| Kernregressionen | 291/291 auf dem PR-HEAD |
-| Release-Vertrag / Kandidatennachweise | 26/26 / 67/67 |
-| Dateimanifest / Dateiindex | 560 Release-Dateien / 678 Indexeinträge, 0 Abweichungen |
-| Qt-/Wayland | 42 Fälle, 126 Aufnahmen, Tastaturmatrix, realer kurzer FFmpeg-Render, frischer Paketstart und Safe-Mode auf PR-HEAD erfolgreich |
-| Offene PRs / Issues | 0 / 13 unmittelbar nach #331 (Momentaufnahme) |
+| Update-Dauerhaftigkeit | #338 synchronisiert den Paketkandidaten vor dem Journal. #339 synchronisiert nach Verzeichniswechsel und Rücktausch beide Elternverzeichnisse. Je 18 reguläre PR-Jobs und fünf Main-Jobs erfolgreich. |
+| Qt-Oberfläche und Raster | #340 auf Main `d1e3afd88ff7478a796e4fe61fc0f2c516708d11`. 21 reguläre PR-Jobs und 8 Main-Jobs erfolgreich. |
+| Startdiagnose | #341 auf Main `575f47449fff94fde1179264b139d9dd46ae41c3`. Diagnoseberichte verdecken erkennbare Zugangsdaten. Die Startpfade verwenden den geprüften Python-Interpreter. 126 lokale Tests, 18 reguläre PR-Jobs und fünf Main-Jobs erfolgreich. |
+| Größen-/Schriftmatrix | 42 Fälle, 126 Aufnahmen und 54 Fokusziele. Bei 800×600 und 200 % sind alle vier Reiter lesbar. |
+| Dateimanifest und Dateiindex | 560 Release-Dateien und 678 Indexeinträge am geprüften Entwicklungsstand. |
+| Responsiver Rastervertrag | #262 nach Quellvergleich, 26 lokalen Rastertests und nativer Wayland-Nachprüfung abgeschlossen. |
 
-**Verbleibend:** #255 (echter Qt-Start nach lokalem Update, unabhängiger Rückfall und Ausfallmatrix), #254 (Detailbildprüfung und konsistente Beschriftung), #257 (Informations-/Testkonsolidierung), #262/#256/#137/#80 (Raster, Adapter und historische Architekturaufgaben), #258/#233/#234/#235/#238 (Einsteigerführung und Dashboard-/Medienindex-Parität), #317 (optionales AUTO-VIDEO). Siehe [offene Aufgaben](TODO.md). Persönliche Kubuntu-/Wayland-Abnahme und Langzeitrender erst am eingefrorenen Endkandidaten.
+**Verbleibend:** #255 (Qt-Erststart eines aktualisierten Pakets und weitere Ausfallgrenzen), #254 (Sichtprüfung am Endkandidaten), #334 (echter Start ohne Reparatur auf Kubuntu), #336 (Startfehler des Trusted-Workflows), #257 (weitere ältere Testverträge), #256/#137/#80 (Adapter und Architektur), #258/#233/#234/#235/#238 (Einsteigerführung und Dashboard-/Medienindex-Parität), #317 (optionales AUTO-VIDEO). Siehe [offene Aufgaben](TODO.md). Persönliche Kubuntu-/Wayland-Abnahme und Langzeitrender folgen am eingefrorenen Endkandidaten.
 
 ## Repository-Inventur – 08.12.2026
 
