@@ -34,6 +34,8 @@ def _exchange(a: Path, b: Path) -> None:
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code), str(a))
     _sync(a.parent)
+    if b.parent != a.parent:
+        _sync(b.parent)
 
 
 def _journal(root: Path) -> Path:
@@ -83,6 +85,13 @@ def _restore(root: Path, *, failed_boot: bool = False) -> bool:
     old_id = (int(record["old_device"]), int(record["old_inode"]))
     now = root.stat()
     if (now.st_dev, now.st_ino) == old_id:
+        # Retry persistence if a previous rollback stopped after the exchange.
+        work = Path(str(record["candidate"])).parent
+        if work.is_symlink():
+            raise OSError("Update-Arbeitsordner ist ein symbolischer Link.")
+        _sync(root.parent)
+        if work.exists():
+            _sync(work)
         journal.unlink()
         _sync(journal.parent)
         return False
