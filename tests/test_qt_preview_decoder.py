@@ -320,3 +320,97 @@ def test_corrupt_cache_regeneration(tmp_path, monkeypatch, damage):
     assert target.read_bytes() == valid
     assert source.read_bytes() == original
     assert not list(cache.glob("*.partial"))
+
+
+def test_parallel_cache_regeneration(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    if not ffmpeg_path() or not ffprobe_path():
+        pytest.skip("real FFmpeg required")
+    source = tmp_path / "source.png"
+    image = QImage(640, 480, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(source))
+    original = source.read_bytes()
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    target = service.build_preview(source, width=320)
+    target.write_bytes(b"x"*512)
+    real_run = service.run_bounded
+    calls = []
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return real_run(*args, **kwargs)
+    monkeypatch.setattr(service, "run_bounded", counted)
+    barrier = threading.Barrier(4)
+    def request():
+        barrier.wait(timeout=10)
+        return service.build_preview(source, width=320)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(request) for _ in range(4)]
+        assert all(f.result(timeout=60) == target for f in futures)
+    assert len(calls) == 1
+    assert not QImage(str(target)).isNull()
+    assert source.read_bytes() == original
+    assert not list(cache.glob("*.partial"))
+
+
+def test_prune_skips_locked_preview(tmp_path):
+    from videobatch_fast import preview_service as service
+    target = tmp_path / ("a"*24 + ".png")
+    target.write_bytes(b"x"*512)
+    with service.preview_generation_lock(target):
+        service.prune_preview_cache(directory=tmp_path, max_files=0)
+        assert target.exists()
+    service.prune_preview_cache(directory=tmp_path, max_files=0)
+    assert not target.exists()
+
+
+def test_preview_performance_matrix(tmp_path, monkeypatch):
+    import json
+    import resource
+    import statistics
+    import time
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    if not ffmpeg_path() or not ffprobe_path():
+        pytest.skip("real FFmpeg required")
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    for width, height in [(640, 480), (1920, 1080), (3840, 2160)]:
+        source = tmp_path / f"{width}.png"
+        image = QImage(width, height, QImage.Format.Format_RGB32)
+        image.fill(0xff123456)
+        assert image.save(str(source))
+        del image
+        samples = {"cold": [], "warm": []}
+        service._validated_png.cache_clear()
+        for phase in samples:
+            for _ in range(3 if phase == "cold" else 10):
+                if phase == "cold":
+                    service.preview_cache_path(source, 320).unlink(missing_ok=True)
+                start = time.perf_counter()
+                cpu = time.process_time()
+                children = resource.getrusage(resource.RUSAGE_CHILDREN)
+                target = service.build_preview(source, width=320)
+                after = resource.getrusage(resource.RUSAGE_CHILDREN)
+                samples[phase].append({
+                    "wall_ms": (time.perf_counter()-start)*1000,
+                    "parent_cpu_ms": (time.process_time()-cpu)*1000,
+                    "child_cpu_ms": ((after.ru_utime+after.ru_stime)-
+                                     (children.ru_utime+children.ru_stime))*1000,
+                })
+                assert target.is_file()
+        print("PREVIEW_PERF", json.dumps({
+            "source": [width,height],
+            "parent_peak_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "children_peak_kib": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+            "samples": samples,
+            "median_wall_ms": {k: statistics.median(x["wall_ms"] for x in v)
+                               for k,v in samples.items()},
+            "validation_cache": str(service._validated_png.cache_info()),
+        }))
