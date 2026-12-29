@@ -279,18 +279,36 @@ def _touch_cache_hit(path: Path) -> None:
         pass
 
 
+def _valid_preview_png(target: Path) -> bool:
+    from PySide6.QtGui import QImageReader
+
+    try:
+        if not target.is_file() or target.is_symlink():
+            return False
+        if not PREVIEW_CACHE_MIN_FILE_BYTES < target.stat().st_size <= MAX_PREVIEW_FILE_BYTES:
+            return False
+        reader = QImageReader(str(target), b"png")
+        size = reader.size()
+        if size.width() <= 0 or size.height() <= 0:
+            return False
+        if size.width() * size.height() > MAX_PREVIEW_PIXELS:
+            return False
+        return not reader.read().isNull()
+    except OSError:
+        return False
+
+
 def _use_cache_hit(target: Path) -> bool:
     try:
         if not target.exists():
             return False
-        if target.stat().st_size > PREVIEW_CACHE_MIN_FILE_BYTES:
+        if _valid_preview_png(target):
             _touch_cache_hit(target)
             prune_preview_cache(protected=target)
             return True
     except OSError:
         pass
     # A truncated or unreadable cache entry must never survive a failed rebuild.
-    target.unlink(missing_ok=True)
     return False
 
 
@@ -320,6 +338,7 @@ def build_preview(source: Path, width: int = 1280) -> Path:
         if _use_cache_hit(target):
             return target
 
+        target.unlink(missing_ok=True)
         temporary = target.with_name(
             f".{target.name}.{os.getpid()}{PREVIEW_CACHE_TEMP_SUFFIX}"
         )
@@ -355,8 +374,7 @@ def build_preview(source: Path, width: int = 1280) -> Path:
 
         if (
             result.returncode
-            or not temporary.exists()
-            or temporary.stat().st_size < PREVIEW_CACHE_MIN_FILE_BYTES
+            or not _valid_preview_png(temporary)
         ):
             temporary.unlink(missing_ok=True)
             detail = (result.stderr.strip() or "Vorschau konnte nicht erzeugt werden.").splitlines()[-1]
