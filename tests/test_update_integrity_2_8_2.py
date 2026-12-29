@@ -1195,16 +1195,20 @@ def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, da
             assert install.resolve() == actual
 
 
-def test_published_rescue_predecessor_migration(tmp_path: Path) -> None:
+@pytest.mark.parametrize("revision, digest_name", [
+    ("b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc", "_PRE_LINK_GUARD_RESCUE_SHA256"),
+    ("ee2e32dda2dbf8613c4cf753ecb57829c5cf76e0", "_PRE_WORK_GUARD_RESCUE_SHA256"),
+])
+def test_published_rescue_predecessor_migration(tmp_path: Path, revision: str, digest_name: str) -> None:
     root = tmp_path / "install"
     root.mkdir()
     repo = Path(__file__).resolve().parents[1]
     previous = subprocess.run(
-        ["git", "show", "b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc:scripts/local_update_rescue.py"],
+        ["git", "show", f"{revision}:scripts/local_update_rescue.py"],
         cwd=repo, capture_output=True, check=True, timeout=10,
     ).stdout
     digest = hashlib.sha256(previous).hexdigest()
-    assert digest == updates._PRE_LINK_GUARD_RESCUE_SHA256
+    assert digest == getattr(updates, digest_name)
     controller = tmp_path / ".install.independent_start.py"
     controller.write_bytes(previous)
     inode = controller.stat().st_ino
@@ -1255,3 +1259,34 @@ def test_redirected_update_work_directory_fails_closed(tmp_path: Path, operation
     assert (old / "version.txt").read_bytes() == b"old"
     assert journal.read_bytes() == raw
     assert work.is_symlink()
+
+
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback", "external"])
+@pytest.mark.parametrize("damage", ["ancestor_link", "missing_root"])
+def test_invalid_installation_path_fails_closed(tmp_path: Path, operation: str, damage: str) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    actual = real / "install"
+    if damage == "ancestor_link":
+        actual.mkdir()
+        (actual / "scripts").mkdir()
+        (actual / "scripts/debug_launcher.py").write_text(
+            "from pathlib import Path\nPath('started').touch()\n", encoding="utf-8")
+        alias = tmp_path / "alias"
+        alias.symlink_to(real, target_is_directory=True)
+        root = alias / "install"
+    else:
+        root = actual
+    if operation == "external":
+        rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+        result = subprocess.run([sys.executable, str(rescue), str(root)],
+                                capture_output=True, timeout=20)
+        assert result.returncode == 78
+    else:
+        with pytest.raises(OSError):
+            if operation == "recover":
+                recover_interrupted_update(root)
+            else:
+                finish_local_update_first_start(root, normal_ui_ready=operation == "confirm")
+    assert not (actual / "started").exists()
+    assert actual.exists() == (damage == "ancestor_link")
