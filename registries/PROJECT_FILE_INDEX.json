@@ -4383,7 +4383,7 @@
       "path": "tests/test_dashboard_settings_contract.py"
     },
     {
-      "blob_sha1": "dde823d0302a93d96ea774b91900008963bcf9d3",
+      "blob_sha1": "07f470e73a92135af05c93d673bb567113f11b5b",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
