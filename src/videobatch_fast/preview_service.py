@@ -396,6 +396,10 @@ def load_preview_bitmap(
         raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.") from exc
 
 
+class PreviewLimitError(PreviewError):
+    """A resource policy rejection must not trigger another decoder."""
+
+
 def load_qt_preview_bitmap(
     preview_path: Path,
     *,
@@ -412,13 +416,15 @@ def load_qt_preview_bitmap(
     except OSError as exc:
         raise PreviewError("Vorschaudatei ist nicht mehr erreichbar.") from exc
     if not path.is_file() or size <= 0 or size > MAX_PREVIEW_FILE_BYTES:
-        raise PreviewError("Vorschaudatei besitzt eine unzulässige Größe.")
+        raise PreviewLimitError("Vorschaudatei besitzt eine unzulässige Größe.")
     reader = QImageReader(str(path))
     reader.setAutoTransform(True)
     dimensions = reader.size()
     width, height = dimensions.width(), dimensions.height()
-    if width <= 0 or height <= 0 or width * height > MAX_PREVIEW_PIXELS:
-        raise PreviewError("Vorschaubild überschreitet die sichere Pixelgrenze.")
+    if width <= 0 or height <= 0:
+        raise PreviewError("Bildformat oder Dimensionen nicht lesbar.")
+    if width * height > MAX_PREVIEW_PIXELS:
+        raise PreviewLimitError("Vorschaubild überschreitet die sichere Pixelgrenze.")
     bounds = QSize(max(64, int(max_width)), max(64, int(max_height)))
     decode_bounds = bounds.transposed() if (
         reader.transformation() & QImageIOHandler.Transformation.TransformationRotate90
