@@ -245,3 +245,78 @@ def test_decoder_limit_independent_of_probe(tmp_path, monkeypatch):
         service.build_preview(source, width=320)
     assert not list(cache.glob("*.png"))
     assert not list(cache.glob("*.partial"))
+
+
+@pytest.mark.parametrize("limit", [24000000, 100000])
+def test_dynamic_h264_dimensions(tmp_path, monkeypatch, limit):
+    import subprocess
+    from types import SimpleNamespace
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path
+    binary = ffmpeg_path()
+    if not binary:
+        pytest.skip("real FFmpeg required")
+    parts = []
+    for index, size in enumerate(("160x120", "640x480")):
+        part = tmp_path / f"{index}.h264"
+        subprocess.run([binary, "-v", "error", "-f", "lavfi", "-i",
+                        f"color=red:s={size}:r=10:d=1", "-c:v", "libx264",
+                        "-threads", "1", "-f", "h264", str(part)],
+                       check=True, timeout=30, capture_output=True)
+        parts.append(part.read_bytes())
+    source = tmp_path / "changing.h264"
+    source.write_bytes(b"".join(parts))
+    # Decode the entire stream to exercise the second sequence header.
+    result = service.run_bounded([binary, "-v", "error", "-xerror",
+        "-threads", "1", "-max_pixels", str(limit), "-i", str(source),
+        "-f", "null", "-"], timeout=30)
+    assert (result.returncode == 0) == (limit == 24000000)
+    assert source.read_bytes() == b"".join(parts)
+
+
+def test_truncated_real_mp4(tmp_path, monkeypatch):
+    import subprocess
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    binary = ffmpeg_path()
+    if not binary or not ffprobe_path():
+        pytest.skip("real FFmpeg required")
+    source = tmp_path / "source.mp4"
+    subprocess.run([binary, "-v", "error", "-f", "lavfi", "-i",
+        "color=red:s=320x240:r=10:d=2", "-c:v", "mpeg4", str(source)],
+        check=True, timeout=30, capture_output=True)
+    original = source.read_bytes()
+    broken = tmp_path / "truncated.mp4"
+    broken.write_bytes(original[:len(original)//2])
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    assert service.build_preview(source).is_file()
+    with pytest.raises(service.PreviewError):
+        service.build_preview(broken)
+    assert source.read_bytes() == original
+    assert broken.read_bytes() == original[:len(original)//2]
+    assert not list(cache.glob("*.partial"))
+
+
+@pytest.mark.parametrize("damage", ["garbage", "truncated"])
+def test_corrupt_cache_regeneration(tmp_path, monkeypatch, damage):
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    if not ffmpeg_path() or not ffprobe_path():
+        pytest.skip("real FFmpeg required")
+    source = tmp_path / "source.png"
+    image = QImage(640, 480, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(source))
+    original = source.read_bytes()
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    target = service.build_preview(source, width=320)
+    valid = target.read_bytes()
+    target.write_bytes(b"x"*512 if damage == "garbage" else valid[:len(valid)//2])
+    assert service.build_preview(source, width=320) == target
+    assert target.read_bytes() == valid
+    assert source.read_bytes() == original
+    assert not list(cache.glob("*.partial"))
