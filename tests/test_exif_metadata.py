@@ -160,3 +160,22 @@ def test_isolated_worker_cpu_exhaustion(tmp_path, monkeypatch):
     prefix = sequence._PILLOW_WORKER.split("from PIL import Image")[0]
     monkeypatch.setattr(sequence, "_PILLOW_WORKER", prefix + "\nwhile True: pass\n")
     assert sequence._isolated_capture_datetime(path) is None
+
+
+def test_worker_output_flood_reaped(tmp_path, monkeypatch):
+    import time
+    path = tmp_path / "source.jpg"
+    path.write_bytes(b"invalid")
+    pidfile = tmp_path / "worker.pid"
+    worker = (
+        "import os\n"
+        + f"open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
+        + "while True: os.write(1, b'x' * 4096)\n"
+    )
+    monkeypatch.setattr(sequence, "_PILLOW_WORKER", worker)
+    started = time.monotonic()
+    assert sequence._isolated_capture_datetime(path) is None
+    assert time.monotonic() - started < 5
+    pid = int(pidfile.read_text())
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
