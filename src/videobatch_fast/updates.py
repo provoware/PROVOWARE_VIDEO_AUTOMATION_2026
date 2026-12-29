@@ -318,9 +318,9 @@ def recover_interrupted_update(install_root: Path, *, failed_start: bool = False
     aktiviert wurde. Fehlen eindeutige Belege, wird nicht blind umbenannt.
     """
     install_root = Path(install_root)
-    if install_root.is_symlink():
-        raise OSError("Programmstartordner ist ein symbolischer Link.")
-    install_root = install_root.resolve()
+    install_root = install_root.absolute()
+    if ".." in install_root.parts or any(p.is_symlink() for p in (install_root, *install_root.parents)) or not install_root.is_dir():
+        raise OSError("Programmstartpfad fehlt oder enthält symbolische Links.")
     journal = _pending_update_path(install_root)
     if journal.is_symlink():
         raise OSError("Update-Journal ist ein symbolischer Link.")
@@ -394,9 +394,9 @@ def finish_local_update_first_start(install_root: Path, *, normal_ui_ready: bool
     'none': kein entsprechendes neues Update wartet auf die Bestätigung.
     """
     install_root = Path(install_root)
-    if install_root.is_symlink():
-        raise OSError("Programmstartordner ist ein symbolischer Link.")
-    install_root = install_root.resolve()
+    install_root = install_root.absolute()
+    if ".." in install_root.parts or any(p.is_symlink() for p in (install_root, *install_root.parents)) or not install_root.is_dir():
+        raise OSError("Programmstartpfad fehlt oder enthält symbolische Links.")
     journal = _pending_update_path(install_root)
     if journal.is_symlink():
         raise OSError("Update-Journal ist ein symbolischer Link.")
