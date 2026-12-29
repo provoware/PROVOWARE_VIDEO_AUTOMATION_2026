@@ -124,3 +124,19 @@ def test_slideshow_thumbnail_rendering(tmp_path, monkeypatch, valid):
         assert image.pixelColor(63, 5).name() == "#09131d"
     else:
         assert image.pixelColor(12, 12).name() == "#ff5c7c"
+
+
+@pytest.mark.parametrize("limit", ["bytes", "pixels"])
+def test_thumbnail_resource_rejection_no_ffmpeg(tmp_path, monkeypatch, limit):
+    from videobatch_fast import preview_service, qt_thumbnail_cache
+    path = tmp_path / "source.png"
+    image = QImage(32, 32, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(path))
+    monkeypatch.setattr(qt_thumbnail_cache, "thumbnail_path", lambda _: tmp_path / "cache.png")
+    monkeypatch.setattr(preview_service, "MAX_PREVIEW_FILE_BYTES" if limit == "bytes" else "MAX_PREVIEW_PIXELS", 1)
+    def forbidden(*args, **kwargs):
+        pytest.fail("FFmpeg must not bypass resource rejection")
+    monkeypatch.setattr(qt_thumbnail_cache, "build_preview", forbidden)
+    assert qt_thumbnail_cache.load_thumbnail(path).isNull()
+    assert not (tmp_path / "cache.png").exists()
