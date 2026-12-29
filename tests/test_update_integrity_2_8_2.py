@@ -1193,3 +1193,65 @@ def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, da
         else:
             assert install.is_symlink()
             assert install.resolve() == actual
+
+
+def test_published_rescue_predecessor_migration(tmp_path: Path) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    repo = Path(__file__).resolve().parents[1]
+    previous = subprocess.run(
+        ["git", "show", "b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc:scripts/local_update_rescue.py"],
+        cwd=repo, capture_output=True, check=True, timeout=10,
+    ).stdout
+    digest = hashlib.sha256(previous).hexdigest()
+    assert digest == updates._PRE_LINK_GUARD_RESCUE_SHA256
+    controller = tmp_path / ".install.independent_start.py"
+    controller.write_bytes(previous)
+    inode = controller.stat().st_ino
+    wrapper = updates._ensure_independent_starter(root)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    assert archive.read_bytes() == previous
+    assert archive.stat().st_ino == inode
+    assert controller.read_bytes() == (repo / "scripts/local_update_rescue.py").read_bytes()
+    assert updates._ensure_independent_starter(root) == wrapper
+
+
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback", "external"])
+def test_redirected_update_work_directory_fails_closed(tmp_path: Path, operation: str) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    old = outside / "candidate"
+    old.mkdir(parents=True)
+    (root / "version.txt").write_bytes(b"new")
+    (old / "version.txt").write_bytes(b"old")
+    work = tmp_path / ".videobatch_update_redirected"
+    work.symlink_to(outside, target_is_directory=True)
+    info = old.stat()
+    journal = tmp_path / ".install.update_pending.json"
+    raw = json.dumps({
+        "schema_version": 1, "install_root": str(root),
+        "candidate": str(work / "candidate"),
+        "backup": str(tmp_path / "install.backup_previous"),
+        "phase": "awaiting_first_start",
+        "old_device": info.st_dev, "old_inode": info.st_ino,
+    }).encode()
+    journal.write_bytes(raw)
+    root_inode = root.stat().st_ino
+    if operation == "external":
+        rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+        result = subprocess.run([sys.executable, str(rescue), str(root)],
+                                capture_output=True, timeout=20)
+        assert result.returncode == 78
+    else:
+        with pytest.raises((OSError, ValueError)):
+            if operation == "recover":
+                recover_interrupted_update(root)
+            else:
+                finish_local_update_first_start(root, normal_ui_ready=operation == "confirm")
+    assert root.stat().st_ino == root_inode
+    assert old.stat().st_ino == info.st_ino
+    assert (root / "version.txt").read_bytes() == b"new"
+    assert (old / "version.txt").read_bytes() == b"old"
+    assert journal.read_bytes() == raw
+    assert work.is_symlink()
