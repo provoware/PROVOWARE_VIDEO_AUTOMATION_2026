@@ -1148,3 +1148,35 @@ with patch.object(u, '_write_report', report), patch.object(u, '_atomic_exchange
     assert (install / "version.txt").read_bytes() == b"old"
     assert not (tmp_path / ".install.update_pending.json").exists()
     assert [(p.read_bytes(), p.stat().st_ino) for p in protected] == before
+
+
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback"])
+@pytest.mark.parametrize("damage", ["dangling_journal", "install_symlink"])
+def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, damage: str) -> None:
+    install = tmp_path / "install"
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    protected = actual / "version.txt"
+    protected.write_bytes(b"confirmed")
+    journal = tmp_path / ".install.update_pending.json"
+    if damage == "dangling_journal":
+        install.mkdir()
+        journal.symlink_to(tmp_path / "missing-journal")
+    else:
+        install.symlink_to(actual, target_is_directory=True)
+    before = protected.stat().st_ino
+    try:
+        with pytest.raises(OSError):
+            if operation == "recover":
+                recover_interrupted_update(install)
+            else:
+                finish_local_update_first_start(install, normal_ui_ready=operation == "confirm")
+    finally:
+        assert protected.read_bytes() == b"confirmed"
+        assert protected.stat().st_ino == before
+        if damage == "dangling_journal":
+            assert journal.is_symlink()
+            assert not journal.exists()
+        else:
+            assert install.is_symlink()
+            assert install.resolve() == actual
