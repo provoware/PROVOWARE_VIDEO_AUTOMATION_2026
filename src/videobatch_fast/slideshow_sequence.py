@@ -5,7 +5,7 @@ from pathlib import Path
 import random
 from typing import Iterable
 
-from PIL import Image
+from .exif_metadata import read_exif_dates
 
 ORDER_MANUAL = "manual"
 ORDER_ALPHABETICAL = "alphabetical"
@@ -18,6 +18,16 @@ _EXIF_FORMATS = ("%Y:%m:%d %H:%M:%S", "%Y-%m-%d %H:%M:%S")
 
 
 def _capture_datetime(path: Path) -> datetime | None:
+    tags = read_exif_dates(path)
+    for tag in _EXIF_DATE_TAGS:
+        for fmt in _EXIF_FORMATS:
+            try:
+                return datetime.strptime(tags.get(tag, ""), fmt)
+            except ValueError:
+                continue
+    # Transitional compatibility fallback for unsupported metadata containers.
+    from PIL import Image
+
     try:
         with Image.open(path) as image:
             exif = image.getexif()
