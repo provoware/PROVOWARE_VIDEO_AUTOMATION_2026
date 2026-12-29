@@ -118,6 +118,10 @@ bash ./STARTEN.sh
 
 ### Inhaltsverzeichnis
 
+- [Installation mit einem Befehl](#installation-und-start--in-einem-schritt)
+- [Wiederstart](#wiederstart)
+- [ZIP-Download](#zip-download)
+- [Startmodi](#startmodi-auf-einen-blick)
 - [Ebene 1 – Schnellstart zum Kopieren](#schnellstart)
 - [Ebene 2 – ausführliche Anleitung](#ebene-2-ausführliche-anleitung)
   - [Voraussetzungen und Download](#voraussetzungen-und-download)
@@ -138,36 +142,21 @@ bash ./STARTEN.sh
 
 ## Schnellstart
 
-**Nur prüfen (ohne Programmstart, Reparatur oder Update-Rückfall):** `bash ./STARTEN.sh --check`. Hilfe: `bash ./STARTEN.sh --help`. Ein offenes Update wird gemeldet und bleibt unangetastet. Der externe Sicherheitsstarter ist für Wiederherstellung und normalen Start bestimmt, nicht für diesen Prüfmodus.
+**Ebene 1 · Du hast das Projekt bereits heruntergeladen?**
 
-**Ohne automatische Installationen starten:** `bash ./STARTEN.sh --no-repair`. Nur vorhandene, verifizierte Qt-Laufzeit verwenden; kein apt-/pip-Reparaturversuch, keine automatische Launcherpflege. Fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv. Bei offenem Update stattdessen den normalen Sicherheitsstart nutzen; keine parallele Aktualisierung während des Starts. Startfehler liefern, soweit erkennbar, einen konkreten Hinweis aus dem eigenen Startprotokoll.
+Öffne den Projektordner im Dateimanager. Rechtsklick → **Terminal hier öffnen**. Kopiere diesen Block:
 
-**Ebene 1 · Zum direkten Kopieren.** Öffne zuerst den **vollständig entpackten Projektordner** im Dateimanager. Klicke dort mit der rechten Maustaste und wähle **„Terminal hier öffnen“** (Bezeichnung kann abweichen). Führe die Befehle einzeln aus. **Für den normalen Start genügen die Schritte 1–3.**
+```bash
+ls -l STARTEN.sh && python3 --version && bash ./STARTEN.sh
+```
 
-1. **Ordner prüfen** · Pflicht. Dieser Befehl zeigt die Startdatei an:
-   ```bash
-   ls -l STARTEN.sh
-   ```
-2. **Python prüfen** · Pflicht. Die angezeigte Python-Version muss mindestens **3.11** sein:
-   ```bash
-   python3 --version
-   ```
-3. **Programm starten** · Pflicht. Dieser Befehl startet die echten Vorprüfungen und danach die Oberfläche:
-   ```bash
-   bash ./STARTEN.sh
-   ```
-4. **Anleitung prüfen** · Optional, für Entwicklungsprüfungen. Dieser Befehl kontrolliert die Dokumentation:
-   ```bash
-   bash ./scripts/dev/test.sh --docs
-   ```
-5. **Kernfunktionen prüfen** · Optional, für Entwicklungsprüfungen. Dieser Befehl benötigt zusätzliche vorbereitete Prüfwerkzeuge:
-   ```bash
-   bash ./scripts/dev/test.sh --core
-   ```
+Python muss mindestens Version 3.11 haben. Der Starter führt seine eigenen Vorprüfungen durch.
 
-🟡 **Laien-Tipp:** Wenn Schritt 1 „Datei nicht gefunden“ meldet, bist du sehr wahrscheinlich im falschen Ordner oder das ZIP ist nicht vollständig entpackt. **Nicht** wahllos weitere Befehle ausführen. Die letzten beiden Befehle sind **keine Voraussetzung**, um ein Video zu erstellen.
+> [!WARNING]
+> Fehlt STARTEN.sh, prüfe zuerst den Ordner und die vollständige Entpackung. Nicht mit Administratorrechten starten.
 
-🔵 **Download ohne Terminal:** Auf GitHub **Code → Download ZIP** wählen, anschließend das ZIP in einen eigenen Ordner entpacken. Das ZIP vom Hauptzweig ist **keine Stable-Freigabe**.
+Für die Neuinstallation siehe [Installation](#installation-und-start--in-einem-schritt). Die [Startmodi](#startmodi-auf-einen-blick) erklären Diagnose und Start ohne Reparatur. Im Diagnosemodus bleibt ein offenes Update unangetastet. Ohne Reparatur werden nur vorhandene, verifizierte Qt-Komponenten verwendet; fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv; keine automatische Launcherpflege. Entwicklungstests stehen separat unter [Für Entwicklung und Prüfung](#für-entwicklung-und-prüfung).
+
 
 ---
 
@@ -187,7 +176,7 @@ Dieser Bereich erklärt die Arbeitsschritte mit **Ziel, Voraussetzung, Durchfüh
 
 **Erwartetes Ergebnis:** Die VideoBatch-Oberfläche öffnet sich. Wenn benötigte Bestandteile fehlen, erscheint eine Startmeldung. Folge der dort beschriebenen Lösung und lies die [Installationsanleitung](docs/start/AUTOINSTALLATION_save_.md). **Keine pauschalen Rootrechte oder globalen Dateiberechtigungen vergeben.**
 
-**Alternative für Entwickler mit Git:** Nur wenn Git installiert ist und eine Internetverbindung besteht, kannst du den Quellcode so herunterladen:
+**Alternative mit Git:** Wenn Git bereits installiert ist, kannst du den Quellcode auch einzeln herunterladen:
 ```bash
 git clone https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026.git
 ```
@@ -223,6 +212,9 @@ Die Arbeitsseiten heißen **„1 · Dateien“**, **„2 · Ausgabe“**, **„3
 
 ### Ergebnis und Darstellung nach der Oberflächenkorrektur
 
+<details>
+<summary>🟣 Technische Oberflächen-Nachweise anzeigen</summary>
+
 - Nach Erfolg, Teilfehler, Abbruch oder fehlgeschlagenem Start bleiben Abschlussstatus und Lösungshinweis sichtbar. Neue Quelldateien, ein anderes Ausgabeziel oder eine neue Startprüfung beginnen wieder den nächsten Arbeitsschritt.
 - **Schrift** und die Größenanzeige unter **Einstellungen** steuern denselben gespeicherten Wert von **80 bis 200 %**. Auch 175 und 200 % bleiben nach einem Neustart erhalten.
 - Alle vier Farbthemen verwenden gemeinsame Farbrollen: Hauptaktion, Fehler, Hinweise und Tastaturfokus bleiben unterscheidbar. Unbekannte Zustände werden neutral angezeigt.
@@ -230,6 +222,8 @@ Die Arbeitsseiten heißen **„1 · Dateien“**, **„2 · Ausgabe“**, **„3
 - **Produktionsstart (#254, Entwicklungsänderung):** Bei großen Schriften richtet sich die Beschriftung des vorhandenen Startknopfs nach seiner realen Qt-Textfläche. Die Kurzfassung erhält Prüfen und Starten, die vollständige Bezeichnung steht im Tooltip. PR #329 ist mit 15/15 PR- und 8/8 Main-Checks integriert; alle 42 Startbeschriftungen passen, beide bekannten Fehler sind im direkten Bildvergleich behoben.
 - **Kompakter Kopf (#254, Entwicklungsänderung):** Bei kleinen Fenstern und 175–200 % Schriftgröße sollen Menü und Schriftwahl weniger vertikalen Raum beanspruchen, ohne die Schrift zu verkleinern. Fortschritt, Start/Abbruch und Hinweise bleiben erhalten. PR #330 ist mit 15/15 PR- und 8/8 Main-Checks integriert; 42/42 Fälle und 126/126 Aufnahmen bestanden, bei 800×600/200 % 163 px Arbeitsraum (Mindestziel 155 px).
 - Die technische Prüfung verwendet echte Qt-Fenster mit künstlicher Bildschirmausgabe. Sie ersetzt weiterhin keine abschließende Kubuntu-/Wayland-Prüfung. Nachweise und bekannte alte Testprobleme stehen im [Oberflächen-Prüfbericht](docs/UI_AUDIT_20261102.md).
+
+</details>
 
 ### Projekt und Schnellnotizen
 
