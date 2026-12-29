@@ -4,34 +4,105 @@
 
 **PROVOWARE Video-Automation 2026** erstellt Videos aus Audiodateien, Bildern und vorhandenen Clips – direkt auf deinem Rechner. Du musst nicht programmieren können. Die wichtigsten Handgriffe sind **Dateien auswählen → Ausgabe festlegen → Videos erstellen**.
 
-> 🟠 **WICHTIG – noch keine Stable-Version:** Das Repository enthält einen aktuellen **Entwicklungsstand** für **Kubuntu 26.04 LTS, KDE Plasma und Wayland**. Automatische GitHub-Prüfungen sind keine persönliche Freigabe des fertigen Programms. Starte mit **Kopien** deiner Medien und einem kurzen Testvideo.
+> [!IMPORTANT]
+> 🟠 **Entwicklungsstand – noch keine Stable-Freigabe.** Zielsystem: Kubuntu 26.04 LTS · KDE Plasma · Wayland. Automatische Tests ersetzen nicht die reale Endabnahme.
 
-> 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
+## 🔵 Was möchtest du machen?
+
+| Dein Ziel | Direkt zum passenden Abschnitt |
+| --- | --- |
+| 🟢 Zum ersten Mal installieren | [Installation mit einem Befehl](#installation-und-start--in-einem-schritt) |
+| 🟢 Programm erneut öffnen | [Wiederstart](#wiederstart) |
+| 🔵 Ohne Git herunterladen | [ZIP-Download](#zip-download) |
+| 🟢 Mein erstes Video erstellen | [Schritt-für-Schritt-Anleitung](#erstes-video-erstellen) |
+| 🟡 Einstellungen verstehen | [Bedienung und Ansicht](#bedienung-und-ansicht) |
+| 🔴 Ein Problem beheben | [Fehlerhilfe](#wenn-etwas-nicht-klappt) |
+| 🟣 Entwickeln und testen | [Entwicklungsbereich](#für-entwicklung-und-prüfung) |
+
+**So funktioniert VideoBatch:** 🎵 Musik + 🖼️ Bilder oder Clips → ⚙️ Verarbeitung → 🎬 fertiges Video.
+
+> [!CAUTION]
+> 🔴 Verwende beim ersten Test ausschließlich Medienkopien und einen eigenen, leeren Ausgabeordner. Starte das Programm niemals mit `sudo`. Administratorrechte sind nur für die Systempaketinstallation vorgesehen.
+
+---
 
 ## Installation und Start – in einem Schritt
 
-**Neuinstallation unter Kubuntu 26.04:** Öffne das Terminal mit `Strg+Alt+T`, kopiere den gesamten folgenden Befehl und bestätige mit Enter. Bei der Paketinstallation kann dein Benutzerpasswort abgefragt werden (die Eingabe bleibt unsichtbar).
+![Installation](https://img.shields.io/badge/01-INSTALLATION-167D3D?style=for-the-badge)
+
+**Du brauchst:** Kubuntu 26.04, Internet für den Erstdownload, Python ab 3.11 und ausreichend freien Speicher.
+
+**So geht es:** Drücke `Strg+Alt+T`, kopiere den gesamten Befehlsblock über das Kopiersymbol, füge ihn mit `Strg+Umschalt+V` ins Terminal ein und drücke Enter.
 
 ```bash
-sudo apt update && sudo apt install git python3 python3-venv ffmpeg && mkdir -p "$HOME/Programme" && cd "$HOME/Programme" && (test ! -e PROVOWARE_VIDEO_AUTOMATION_2026 || { echo "Projektordner existiert bereits – bitte den Wiederstart verwenden."; exit 1; }) && git clone https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026.git && cd PROVOWARE_VIDEO_AUTOMATION_2026 && test -f STARTEN.sh && python3 -c 'import sys; sys.exit("Python 3.11 oder neuer erforderlich") if sys.version_info < (3,11) else None' && bash ./STARTEN.sh
+(
+  set -e
+  ziel="$HOME/Programme/PROVOWARE_VIDEO_AUTOMATION_2026"
+  if [ -e "$ziel" ] || [ -L "$ziel" ]; then
+    printf '%s\n' "STOPP: Projektordner existiert bereits. Bitte Wiederstart verwenden."
+    exit 1
+  fi
+  printf '%s\n' "[1/5] Systempakete vorbereiten"
+  sudo apt update && sudo apt install git python3 python3-venv ffmpeg
+  printf '%s\n' "[2/5] Python-Version prüfen"
+  python3 -c 'import sys; sys.exit("Python 3.11 oder neuer erforderlich") if sys.version_info < (3,11) else None'
+  printf '%s\n' "[3/5] Projekt herunterladen"
+  mkdir -p "$HOME/Programme"
+  git clone https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026.git "$ziel"
+  printf '%s\n' "[4/5] Startdatei prüfen"
+  cd "$ziel"
+  test -f STARTEN.sh
+  printf '%s\n' "[5/5] VideoBatch starten"
+  bash ./STARTEN.sh
+)
 ```
 
-Der Befehl installiert Grundwerkzeuge, lädt den Entwicklungsstand herunter und startet die vorgesehenen Vorprüfungen. Bei einem Fehler stoppt die Kette. Bestehende Projektordner werden nicht überschrieben. Nur die Systempaketinstallation verwendet Administratorrechte.
+| Anzeige | Was passiert? |
+| --- | --- |
+| 1/5 | Grundwerkzeuge installieren |
+| 2/5 | Python auf Mindestversion prüfen |
+| 3/5 | Projekt in deinem persönlichen Ordner speichern |
+| 4/5 | Startdatei kontrollieren |
+| 5/5 | Programm mit seinen eigenen Vorprüfungen starten |
 
-**Erneut starten** (bei Installation wie oben):
+> [!NOTE]
+> Bei der Passwortabfrage bleiben die eingegebenen Zeichen unsichtbar. Das ist unter Linux normal. Die Installation stoppt bei einem Fehler; vorhandene Projektordner werden nicht überschrieben. Nach einem abgebrochenen Download kann ein unvollständiger Ordner zurückbleiben. Diesen nicht blind löschen.
+
+### Wiederstart
+
+![Wiederstart](https://img.shields.io/badge/02-WIEDERSTART-167D3D?style=for-the-badge)
+
+Bei Installation wie oben genügt künftig:
 
 ```bash
 cd "$HOME/Programme/PROVOWARE_VIDEO_AUTOMATION_2026" && bash ./STARTEN.sh
 ```
 
-| Was möchtest du tun? | Befehl im Projektordner |
-| --- | --- |
-| Normal starten | `bash ./STARTEN.sh` |
-| Nur prüfen, ohne Reparatur | `bash ./STARTEN.sh --check` |
-| Ohne automatische Installation starten | `bash ./STARTEN.sh --no-repair` |
-| Hilfe anzeigen | `bash ./STARTEN.sh --help` |
+### ZIP-Download
 
-**Ohne Git:** Oben auf GitHub **Code → Download ZIP** wählen, vollständig entpacken und im entpackten Ordner den normalen Startbefehl ausführen. Für den ersten Versuch nur Medienkopien und einen separaten Ausgabeordner verwenden.
+![Alternative](https://img.shields.io/badge/03-ZIP_ALTERNATIVE-1756A9?style=for-the-badge)
+
+[**ZIP herunterladen (Entwicklungsstand)**](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/archive/refs/heads/main.zip)
+
+ZIP vollständig entpacken, den entpackten Projektordner öffnen, Rechtsklick → **Terminal hier öffnen** und dann:
+
+```bash
+bash ./STARTEN.sh
+```
+
+### Startmodi auf einen Blick
+
+| Modus | Befehl im Projektordner | Wirkung |
+| --- | --- | --- |
+| 🟢 Normal | `bash ./STARTEN.sh` | Vorprüfungen und Programmstart |
+| 🔵 Diagnose | `bash ./STARTEN.sh --check` | Nur prüfen, keine Reparatur und kein Programmstart |
+| 🟡 Ohne Reparatur | `bash ./STARTEN.sh --no-repair` | Start ohne automatische Installationen |
+| 🔵 Hilfe | `bash ./STARTEN.sh --help` | Verfügbare Optionen anzeigen |
+
+> [!TIP]
+> Bei einem offenen Update den normalen Sicherheitsstart verwenden. Keine parallele Aktualisierung während des Starts ausführen. Weitere Hilfe findest du unter [Fehlerhilfe](#wenn-etwas-nicht-klappt).
+
+---
 
 <details>
 <summary>Technischer Entwicklungsstand und offene Endabnahmen</summary>
