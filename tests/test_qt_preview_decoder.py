@@ -36,3 +36,66 @@ def test_native_preview_rejects_invalid_input(tmp_path: Path, monkeypatch, damag
             monkeypatch.setattr(preview, "MAX_PREVIEW_PIXELS", 1023)
     with pytest.raises(preview.PreviewError):
         preview.load_qt_preview_bitmap(path, max_width=128, max_height=96)
+
+
+@pytest.mark.parametrize("orientation, expected", [(1, (128, 64)), (3, (128, 64)), (6, (48, 96)), (8, (48, 96))])
+def test_jpeg_exif_orientation(tmp_path, orientation, expected):
+    from PIL import Image
+
+    path = tmp_path / "oriented.jpg"
+    source = Image.new("RGB", (320, 160), "red")
+    exif = source.getexif()
+    exif[274] = orientation
+    source.save(path, exif=exif)
+    image = preview.load_qt_preview_bitmap(path, max_width=128, max_height=96)
+    assert (image.width(), image.height()) == expected
+
+
+def test_thumbnail_cache_and_fallback(tmp_path, monkeypatch):
+    from videobatch_fast import qt_thumbnail_cache as cache
+
+    source = tmp_path / "source.jpg"
+    source.write_bytes(b"invalid")
+    fallback = tmp_path / "fallback.png"
+    image = QImage(288, 192, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(fallback))
+    target = tmp_path / "cached.png"
+    monkeypatch.setattr(cache, "thumbnail_path", lambda _: target)
+    calls = []
+    def build(path, width):
+        calls.append((path, width))
+        return fallback
+    monkeypatch.setattr(cache, "build_preview", build)
+    first = cache.load_thumbnail(source)
+    assert (first.width(), first.height()) == (144, 96)
+    assert target.is_file()
+    assert not cache.load_thumbnail(source).isNull()
+    assert calls == [(source, 320)]
+    assert source.read_bytes() == b"invalid"
+
+
+def test_decoder_isolated_peak_rss(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    path = tmp_path / "large.png"
+    source = QImage(4000, 3000, QImage.Format.Format_RGB32)
+    source.fill(0xff123456)
+    assert source.save(str(path))
+    del source
+    code = """
+import json, resource, sys
+from pathlib import Path
+from videobatch_fast.preview_service import load_qt_preview_bitmap
+before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+image = load_qt_preview_bitmap(Path(sys.argv[1]), max_width=128, max_height=96)
+after = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+print(json.dumps({"baseline_peak_kib": before, "peak_kib": after, "width": image.width(), "height": image.height()}))
+"""
+    result = subprocess.run([sys.executable, "-c", code, str(path)], capture_output=True, text=True, timeout=30, check=True)
+    facts = json.loads(result.stdout)
+    print("QT_DECODER_RSS", facts)
+    assert (facts["width"], facts["height"]) == (128, 96)
+    assert facts["peak_kib"] < 512 * 1024
