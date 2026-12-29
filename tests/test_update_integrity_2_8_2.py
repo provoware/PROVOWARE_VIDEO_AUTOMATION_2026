@@ -1088,3 +1088,205 @@ def test_rollback_retries_work_directory_sync_before_removing_journal(tmp_path: 
     assert (work, True) in seen
     assert seen[-1] == (tmp_path, False)
     assert not journal.exists()
+
+
+@pytest.mark.parametrize("boundary", ["before_journal", "after_journal", "after_exchange", "after_backup", "before_confirmation", "journal_enospc"])
+def test_update_process_boundary_preserves_user_data(tmp_path: Path, boundary: str) -> None:
+    """Exercise real child-process death, not exception unwinding."""
+    import signal
+    install, package = UpdateIntegrityTests()._working_update(tmp_path)
+    old_inode = install.stat().st_ino
+    protected = [tmp_path / "original.mp4", tmp_path / "project.json",
+                 tmp_path / "install.backup_existing" / "version.txt"]
+    for path in protected:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"untouched:" + path.name.encode())
+    before = [(p.read_bytes(), p.stat().st_ino) for p in protected]
+    worker = """
+import errno, os, signal, sys
+from pathlib import Path
+from unittest.mock import patch
+import videobatch_fast.updates as u
+package, install = map(Path, sys.argv[1:3])
+boundary = sys.argv[3]
+write, exchange, replace = u._write_report, u._atomic_exchange_dirs, os.replace
+def die():
+    os.kill(os.getpid(), signal.SIGKILL)
+def report(path, payload):
+    if path == u._pending_update_path(install):
+        if boundary == 'journal_enospc':
+            raise OSError(errno.ENOSPC, 'injected full disk')
+        if boundary == 'before_journal':
+            die()
+        write(path, payload)
+        if boundary == 'after_journal' or (boundary == 'before_confirmation' and payload.get('phase') == 'awaiting_first_start'):
+            die()
+    else:
+        write(path, payload)
+def swap(a, b):
+    exchange(a, b)
+    if boundary == 'after_exchange':
+        die()
+def rename(a, b, *args, **kwargs):
+    replace(a, b, *args, **kwargs)
+    if boundary == 'after_backup' and Path(a).name == 'candidate' and Path(b).name.startswith('install.backup_'):
+        die()
+with patch.object(u, '_write_report', report), patch.object(u, '_atomic_exchange_dirs', swap), patch.object(os, 'replace', rename), patch('videobatch_fast.paths.state_dir', return_value=install.parent / 'state'):
+    result = u.apply_update_package(package, install, '2.8.1-rc1', timeout=20)
+    sys.exit(0 if not result.success and boundary == 'journal_enospc' else 99)
+"""
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    result = subprocess.run([sys.executable, "-c", worker, str(package), str(install), boundary],
+                            env=env, timeout=30, capture_output=True, text=True)
+    assert result.returncode == (0 if boundary == "journal_enospc" else -signal.SIGKILL), result.stderr
+    assert install.is_dir()
+    if boundary == "before_confirmation":
+        assert finish_local_update_first_start(install, normal_ui_ready=False) == "restored"
+    else:
+        recover_interrupted_update(install)
+    assert install.stat().st_ino == old_inode
+    assert (install / "version.txt").read_bytes() == b"old"
+    assert not (tmp_path / ".install.update_pending.json").exists()
+    assert [(p.read_bytes(), p.stat().st_ino) for p in protected] == before
+
+
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback", "external"])
+@pytest.mark.parametrize("damage", ["dangling_journal", "install_symlink"])
+def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, damage: str) -> None:
+    install = tmp_path / "install"
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    protected = actual / "version.txt"
+    protected.write_bytes(b"confirmed")
+    journal = tmp_path / ".install.update_pending.json"
+    if damage == "dangling_journal":
+        install.mkdir()
+        journal.symlink_to(tmp_path / "missing-journal")
+    else:
+        install.symlink_to(actual, target_is_directory=True)
+    (actual / "scripts").mkdir()
+    (actual / "scripts/debug_launcher.py").write_text(
+        "from pathlib import Path\nPath('started').touch()\n", encoding="utf-8",
+    )
+    before = protected.stat().st_ino
+    try:
+        if operation == "external":
+            rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+            result = subprocess.run(
+                [sys.executable, str(rescue), str(install)],
+                capture_output=True, text=True, timeout=20,
+            )
+            assert result.returncode == 78, result.stderr
+        else:
+            with pytest.raises(OSError):
+                if operation == "recover":
+                    recover_interrupted_update(install)
+                else:
+                    finish_local_update_first_start(install, normal_ui_ready=operation == "confirm")
+    finally:
+        assert not (actual / "started").exists()
+        assert protected.read_bytes() == b"confirmed"
+        assert protected.stat().st_ino == before
+        if damage == "dangling_journal":
+            assert journal.is_symlink()
+            assert not journal.exists()
+        else:
+            assert install.is_symlink()
+            assert install.resolve() == actual
+
+
+@pytest.mark.parametrize("revision, digest_name", [
+    ("b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc", "_PRE_LINK_GUARD_RESCUE_SHA256"),
+    ("ee2e32dda2dbf8613c4cf753ecb57829c5cf76e0", "_PRE_WORK_GUARD_RESCUE_SHA256"),
+    ("ae2485d7040fdd01b3a5063ad6121ff625a7977d", "_PRE_ANCESTOR_GUARD_RESCUE_SHA256"),
+])
+def test_published_rescue_predecessor_migration(tmp_path: Path, revision: str, digest_name: str) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    repo = Path(__file__).resolve().parents[1]
+    # Byte-for-byte historical controller fixtures remain available in shallow
+    # CI checkouts and after the original development branches are deleted.
+    previous = (repo / "tests/fixtures/update_rescue" / f"{revision}.txt").read_bytes()
+    digest = hashlib.sha256(previous).hexdigest()
+    assert digest == getattr(updates, digest_name)
+    controller = tmp_path / ".install.independent_start.py"
+    controller.write_bytes(previous)
+    inode = controller.stat().st_ino
+    wrapper = updates._ensure_independent_starter(root)
+    archive = controller.with_name(f"{controller.name}.legacy-{digest}")
+    assert archive.read_bytes() == previous
+    assert archive.stat().st_ino == inode
+    assert controller.read_bytes() == (repo / "scripts/local_update_rescue.py").read_bytes()
+    assert updates._ensure_independent_starter(root) == wrapper
+
+
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback", "external"])
+def test_redirected_update_work_directory_fails_closed(tmp_path: Path, operation: str) -> None:
+    root = tmp_path / "install"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    old = outside / "candidate"
+    old.mkdir(parents=True)
+    (root / "version.txt").write_bytes(b"new")
+    (old / "version.txt").write_bytes(b"old")
+    work = tmp_path / ".videobatch_update_redirected"
+    work.symlink_to(outside, target_is_directory=True)
+    info = old.stat()
+    journal = tmp_path / ".install.update_pending.json"
+    raw = json.dumps({
+        "schema_version": 1, "install_root": str(root),
+        "candidate": str(work / "candidate"),
+        "backup": str(tmp_path / "install.backup_previous"),
+        "phase": "awaiting_first_start",
+        "old_device": info.st_dev, "old_inode": info.st_ino,
+    }).encode()
+    journal.write_bytes(raw)
+    root_inode = root.stat().st_ino
+    if operation == "external":
+        rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+        result = subprocess.run([sys.executable, str(rescue), str(root)],
+                                capture_output=True, timeout=20)
+        assert result.returncode == 78
+    else:
+        with pytest.raises((OSError, ValueError)):
+            if operation == "recover":
+                recover_interrupted_update(root)
+            else:
+                finish_local_update_first_start(root, normal_ui_ready=operation == "confirm")
+    assert root.stat().st_ino == root_inode
+    assert old.stat().st_ino == info.st_ino
+    assert (root / "version.txt").read_bytes() == b"new"
+    assert (old / "version.txt").read_bytes() == b"old"
+    assert journal.read_bytes() == raw
+    assert work.is_symlink()
+
+
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback", "external"])
+@pytest.mark.parametrize("damage", ["ancestor_link", "missing_root"])
+def test_invalid_installation_path_fails_closed(tmp_path: Path, operation: str, damage: str) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    actual = real / "install"
+    if damage == "ancestor_link":
+        actual.mkdir()
+        (actual / "scripts").mkdir()
+        (actual / "scripts/debug_launcher.py").write_text(
+            "from pathlib import Path\nPath('started').touch()\n", encoding="utf-8")
+        alias = tmp_path / "alias"
+        alias.symlink_to(real, target_is_directory=True)
+        root = alias / "install"
+    else:
+        root = actual
+    if operation == "external":
+        rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+        result = subprocess.run([sys.executable, str(rescue), str(root)],
+                                capture_output=True, timeout=20)
+        assert result.returncode == 78
+    else:
+        with pytest.raises(OSError):
+            if operation == "recover":
+                recover_interrupted_update(root)
+            else:
+                finish_local_update_first_start(root, normal_ui_ready=operation == "confirm")
+    assert not (actual / "started").exists()
+    assert actual.exists() == (damage == "ancestor_link")

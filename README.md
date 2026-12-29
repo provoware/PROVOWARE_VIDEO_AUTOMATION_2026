@@ -8,6 +8,8 @@
 
 > 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
 
+> Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integration und reale Endabnahme noch offen.
+
 > Entwicklungsprüfung #345: Native Qt-Aufnahmen bleiben unverändert; historische Tk-Aufnahmen werden auf XComposite umgestellt. EXIF wird ohne Bilddekodierung nativ gelesen, der Qt-Decoder ist alleiniger Vorschaupfad und Pillow ist aus den Laufzeit-Locks entfernt. Die vollständige CI und KDE/XWayland-Endabnahme bleiben Freigabebedingungen.
 
 ### Inhaltsverzeichnis

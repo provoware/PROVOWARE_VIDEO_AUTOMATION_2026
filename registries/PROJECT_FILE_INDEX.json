@@ -1,7 +1,7 @@
 {
   "directories": [
     {
-      "file_count_recursive": 707,
+      "file_count_recursive": 710,
       "path": "."
     },
     {
@@ -169,7 +169,7 @@
       "path": "src/videobatch_fast"
     },
     {
-      "file_count_recursive": 183,
+      "file_count_recursive": 186,
       "path": "tests"
     },
     {
@@ -177,12 +177,16 @@
       "path": "tests/baselines"
     },
     {
-      "file_count_recursive": 22,
+      "file_count_recursive": 25,
       "path": "tests/fixtures"
     },
     {
       "file_count_recursive": 20,
       "path": "tests/fixtures/legacy_visual_oracle"
+    },
+    {
+      "file_count_recursive": 3,
+      "path": "tests/fixtures/update_rescue"
     },
     {
       "file_count_recursive": 7,
@@ -197,7 +201,7 @@
       "path": "visual_inspection"
     }
   ],
-  "file_count": 707,
+  "file_count": 710,
   "files": [
     {
       "blob_sha1": "2d03e169a3b5388838745e9ae92de4d88b340b72",
@@ -333,14 +337,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "fa4f06afbb42f74a2b037f25a91c86ac27989c92",
+      "blob_sha1": "eceefe2c905ee70e3d00d1d93317149e73a1b45b",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "921bc0493581f5248d6eeac42efb5dd457566d9d",
+      "blob_sha1": "2ec0eee68876f070bba3c63942c91341c7643b13",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -844,7 +848,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "12d961d69ebf67dd267a5a3befaa11f995d1c93a",
+      "blob_sha1": "8b4e7c46b1a7f32751d683a17cb39e314d556fb0",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -2335,7 +2339,7 @@
       "path": "scripts/live_desktop_gate.py"
     },
     {
-      "blob_sha1": "8bec8d6b65a19dfe87c302a12e6e416229f78a9f",
+      "blob_sha1": "4504af86d2a0d20da73f1a57932235054198c74e",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -3770,7 +3774,7 @@
       "path": "src/videobatch_fast/update_validation.py"
     },
     {
-      "blob_sha1": "0f89f97c5b0b1dddfa16de916546dea81d1f2d86",
+      "blob_sha1": "70be363a900a1c204e6a64110b46da436501c16c",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4125,6 +4129,27 @@
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/fixtures/plain_8x8_jpeg.txt"
+    },
+    {
+      "blob_sha1": "8f614ea4b132dd6928b7569de58ff355e4eaa63a",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/update_rescue/ae2485d7040fdd01b3a5063ad6121ff625a7977d.txt"
+    },
+    {
+      "blob_sha1": "8bec8d6b65a19dfe87c302a12e6e416229f78a9f",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/update_rescue/b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc.txt"
+    },
+    {
+      "blob_sha1": "c53cd4795d9aeadcd10f94fe30b0fe8b597de3dc",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/update_rescue/ee2e32dda2dbf8613c4cf753ecb57829c5cf76e0.txt"
     },
     {
       "blob_sha1": "3e11609c0500bf50b09bc55c9c18c9e83e0f7ccc",
@@ -5072,7 +5097,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "2e0228bc473b098fa9b4194b6db2bf443bf35632",
+      "blob_sha1": "cd280b2bceb226395f584747af46a4b34a3f0b59",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
