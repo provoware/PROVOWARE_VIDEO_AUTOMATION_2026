@@ -581,3 +581,113 @@ else:
         env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
     assert result.returncode == 0, result.stderr
     assert "PILLOW_FREE_PREVIEW_IMPORT=PASS" in result.stdout
+
+
+@pytest.mark.parametrize("orientation", range(1, 9))
+def test_exif_orientation_pixels(tmp_path, orientation):
+    from PIL import Image, ImageOps
+    from videobatch_fast.preview_service import load_qt_preview_bitmap
+    source = tmp_path / "orientation.jpg"
+    image = Image.new("RGB", (160, 96))
+    for box, color in [((0,0,80,48), (240,20,20)),
+                       ((80,0,160,48), (20,240,20)),
+                       ((0,48,80,96), (20,20,240)),
+                       ((80,48,160,96), (240,240,20))]:
+        image.paste(color, box)
+    exif = image.getexif()
+    exif[274] = orientation
+    image.save(source, exif=exif, quality=95, subsampling=0)
+    original = source.read_bytes()
+    with Image.open(source) as raw:
+        reference = ImageOps.exif_transpose(raw).convert("RGB")
+    actual = load_qt_preview_bitmap(source, max_width=320, max_height=240)
+    assert (actual.width(), actual.height()) == reference.size
+    for y in range(8, actual.height()-8, 8):
+        for x in range(8, actual.width()-8, 8):
+            color = actual.pixelColor(x,y)
+            expected = reference.getpixel((x,y))
+            assert max(abs(a-b) for a,b in zip(
+                (color.red(),color.green(),color.blue()), expected)) <= 8
+    assert source.read_bytes() == original
+
+
+def test_real_tk_selection_preview(tmp_path):
+    import os
+    import subprocess
+    import sys
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("Tk requires an X11/XWayland display")
+    source = tmp_path / "source.png"
+    image = QImage(320, 180, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(source))
+    worker = """
+import tkinter as tk
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from videobatch_fast.ui_selection_preview_mixin import UiSelectionPreviewMixin
+root = tk.Tk()
+try:
+    root.withdraw()
+    view = UiSelectionPreviewMixin()
+    view.root = root
+    view.preview_label = tk.Label(root)
+    view.preview_meta = tk.StringVar(root)
+    view.preview_status = tk.StringVar(root)
+    view.guidance_text = tk.StringVar(root)
+    view.preview_zoom = tk.IntVar(root, value=100)
+    def fail(*args):
+        raise AssertionError(args)
+    view._show_error = fail
+    path = Path(sys.argv[1])
+    view._show_preview(path, path, info=SimpleNamespace(width=320,height=180))
+    root.update_idletasks()
+    assert view.preview_photo.width() == 320
+    assert view.preview_photo.height() == 180
+    assert view.preview_photo.get(100,80) == (18,52,86)
+    assert str(view.preview_label.cget('image')) == str(view.preview_photo)
+finally:
+    root.destroy()
+"""
+    result = subprocess.run([sys.executable, "-c", worker, str(source)],
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+
+
+def test_native_wayland_start_without_pillow(tmp_path):
+    import json
+    import os
+    import subprocess
+    import sys
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        pytest.skip("native Wayland session required")
+    home = tmp_path / "home"
+    home.mkdir()
+    ready = tmp_path / "ready.json"
+    clean = tmp_path / "clean"
+    worker = """
+import importlib.abc
+import sys
+class RejectPillow(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'PIL' or fullname.startswith('PIL.'):
+            raise ImportError('Pillow deliberately unavailable')
+sys.meta_path.insert(0, RejectPillow())
+from videobatch_fast.qt_phase3 import main
+code = main()
+assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
+raise SystemExit(code)
+"""
+    env = {**os.environ, "HOME":str(home), "QT_QPA_PLATFORM":"wayland",
+           "XDG_CONFIG_HOME":str(home/"config"), "XDG_STATE_HOME":str(home/"state"),
+           "XDG_CACHE_HOME":str(home/"cache"), "XDG_DATA_HOME":str(home/"data"),
+           "VIDEOBATCH_UI_READY_FILE":str(ready),
+           "VIDEOBATCH_DEBUG_CLEAN_MARKER":str(clean),
+           "VIDEOBATCH_SAFE_MODE":"1", "VIDEOBATCH_TEST_AUTO_CLOSE_MS":"1000"}
+    result = subprocess.run([sys.executable,"-c",worker], env=env,
+                            capture_output=True,text=True,timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert ready.is_file()
+    assert json.loads(ready.read_text())["existing_instance"] is False
+    assert clean.is_file()
