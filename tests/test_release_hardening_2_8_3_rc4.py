@@ -372,11 +372,13 @@ def test_output_verification_contract_paths(tmp_path: Path) -> None:
         assert "nicht geprüft" in verify_output(output, job)[1]
 
     def result(payload: dict) -> SimpleNamespace:
-        return SimpleNamespace(stdout=__import__("json").dumps(payload))
+        return SimpleNamespace(stdout=__import__("json").dumps(payload), stderr="", returncode=0)
 
     cases = [
         ({"streams": [{"codec_type": "video"}], "format": {"duration": "10"}}, "fehlt"),
         ({"streams": [{"codec_type": "video"}, {"codec_type": "audio"}], "format": {"duration": "bad"}}, "ungültig"),
+        ({"streams": [{"codec_type": "video"}, {"codec_type": "audio"}], "format": {"duration": "nan"}}, "ungültig"),
+        ({"streams": [{"codec_type": "video"}, {"codec_type": "audio"}], "format": {"duration": "inf"}}, "ungültig"),
         ({"streams": [{"codec_type": "video"}, {"codec_type": "audio"}], "format": {"duration": "5"}}, "zu kurz"),
     ]
     for payload, message in cases:
@@ -391,7 +393,9 @@ def test_output_verification_contract_paths(tmp_path: Path) -> None:
         mock.patch("videobatch_fast.verification.ffprobe_path", return_value="ffprobe"),
         mock.patch("videobatch_fast.verification.subprocess.run", return_value=result(valid)),
     ):
-        assert "ungewöhnlich klein" in verify_output(output, job, "Vollständig")[1]
+        with mock.patch("videobatch_fast.verification._decode_output", return_value=(False, "Dekodierfehler")) as decode:
+            assert verify_output(output, job, "Vollständig") == (False, "Dekodierfehler")
+            decode.assert_called_once_with(output, 10.0)
         ok, message = verify_output(output, job)
     assert ok and "10.0 Sekunden" in message
 

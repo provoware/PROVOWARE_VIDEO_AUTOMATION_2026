@@ -435,6 +435,7 @@ jobs:
           command -v ffmpeg
           command -v ffprobe
           python -m pytest -q tests/test_real_ffmpeg_smoke.py
+          python -m pytest -q tests/test_release_hardening_2_8_3_rc4.py tests/test_release_hardening_2_8_3_rc7.py -k output_verification
 
       - name: Prepare verified private Qt runtime for launcher
         env:

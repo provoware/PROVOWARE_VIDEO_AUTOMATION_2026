@@ -332,3 +332,70 @@ def test_real_mp4_effect_changes_decoded_pixels(tmp_path: Path) -> None:
     assert differences > len(frames[0]) // 100, (
         f"Der Effekt verändert nur {differences} der {len(frames[0])} Farbwerte."
     )
+
+
+def _small_mp4(
+    tmp_path: Path, seconds: int, *, video: bool = True, audio: bool = True, video_seconds: int | None = None,
+) -> Path:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg or not shutil.which("ffprobe"):
+        pytest.fail("FFmpeg und FFprobe fehlen.")
+    output = tmp_path / "small.mp4"
+    args: list[str] = []
+    if video:
+        args += ["-f", "lavfi", "-i", f"color=c=blue:s=32x32:r=12:d={video_seconds or seconds}"]
+    if audio:
+        args += ["-f", "lavfi", "-i", "anullsrc=r=8000:cl=mono"]
+    result = _command(ffmpeg, "-v", "error", *args, "-t", str(seconds),
+                      "-c:v", "libx264", "-threads", "1", "-c:a", "aac",
+                      "-movflags", "+faststart", str(output))
+    assert result.returncode == 0, result.stderr
+    return output
+
+
+def _verification_job(output: Path, seconds: float) -> PairJob:
+    return PairJob(
+        1, output.parent / "audio.wav", output.parent / "image.png", output,
+        MediaInfo(output.parent / "audio.wav", "audio", duration=seconds),
+        MediaInfo(output.parent / "image.png", "image"), False, "Issue #346",
+    )
+
+
+@pytest.mark.parametrize("seconds,old_limit", [(1, 4096), (4, 50000)])
+def test_output_verification_accepts_real_small_mp4(tmp_path: Path, seconds: int, old_limit: int) -> None:
+    from videobatch_fast.verification import verify_output
+
+    output = _small_mp4(tmp_path, seconds)
+    contents = output.read_bytes()
+    assert 0 < len(contents) < old_limit, len(contents)
+    for mode in ("Schnell", "Vollständig"):
+        ok, message = verify_output(output, _verification_job(output, seconds), mode)
+        assert ok, message
+    assert output.read_bytes() == contents
+
+
+@pytest.mark.parametrize("damage", ["missing", "empty", "junk", "no_audio", "no_video", "short", "misaligned", "truncated"])
+def test_output_verification_rejects_invalid_real_mp4(tmp_path: Path, damage: str) -> None:
+    from videobatch_fast.verification import verify_output
+
+    output = tmp_path / "small.mp4"
+    if damage == "empty":
+        output.touch()
+    elif damage == "junk":
+        # A file larger than the old threshold is not evidence of media integrity.
+        output.write_bytes(b"not media" * 10000)
+    elif damage != "missing":
+        output = _small_mp4(tmp_path, 1 if damage == "short" else 4,
+                            video=damage != "no_video", audio=damage != "no_audio",
+                            video_seconds=1 if damage == "misaligned" else None)
+        if damage == "truncated":
+            contents = output.read_bytes()
+            # faststart preserves the header when cutting off encoded packets.
+            output.write_bytes(contents[:len(contents) * 3 // 4])
+    original = output.read_bytes() if output.exists() else None
+    ok, detail = verify_output(output, _verification_job(output, 4), "Vollständig")
+    assert not ok, detail
+    if original is None:
+        assert not output.exists()
+    else:
+        assert output.read_bytes() == original

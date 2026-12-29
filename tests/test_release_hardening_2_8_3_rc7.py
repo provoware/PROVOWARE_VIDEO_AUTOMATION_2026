@@ -183,7 +183,7 @@ def test_full_output_verification_decodes_complete_file(tmp_path: Path) -> None:
         stderr="",
         returncode=0,
     )
-    decode = SimpleNamespace(stdout="", stderr="", returncode=0)
+    decode = SimpleNamespace(stdout="out_time_us=10000000\nprogress=end\n", stderr="", returncode=0)
     with (
         mock.patch("videobatch_fast.verification.ffprobe_path", return_value="ffprobe"),
         mock.patch("videobatch_fast.verification.ffmpeg_path", return_value="ffmpeg"),
@@ -192,6 +192,7 @@ def test_full_output_verification_decodes_complete_file(tmp_path: Path) -> None:
         valid, message = verify_output(output, job, "Vollständig")
     assert valid and "vollständig dekodiert" in message
     assert "-xerror" in run.call_args_list[1].args[0]
+    assert "empty_output+empty_output_stream" in run.call_args_list[1].args[0]
 
 
 def test_full_output_verification_rejects_decode_error(tmp_path: Path) -> None:
@@ -247,3 +248,46 @@ def test_recovery_requeues_only_unfinished_inputs_and_preserves_options(tmp_path
     assert saved["state"] == "recovered"
     assert saved["recovery_action"] == "controlled_requeue"
     assert not journal.path.exists() or journal.path == archived
+
+
+@pytest.mark.parametrize("progress,stderr,message", [
+    ("out_time_us=10000000\nprogress=continue\n", "", "Abschluss"),
+    ("out_time_us=10000000\nprogress=continue\nprogress=end\n", "", "Abschluss"),
+    ("out_time_us=5000000\nprogress=end\n", "", "Dauer weicht ab"),
+    ("out_time_us=nan\nprogress=end\n", "", "Abschluss"),
+    ("out_time_us=10000000\nprogress=end\n", "invalid packet", "Dekodierfehler"),
+])
+def test_full_output_verification_requires_terminal_decode_evidence(
+    tmp_path: Path, progress: str, stderr: str, message: str,
+) -> None:
+    job = _job(tmp_path)
+    job.output.write_bytes(b"fixture")
+    probe = SimpleNamespace(stdout=json.dumps({
+        "streams": [{"codec_type": "video", "duration": "10"},
+                    {"codec_type": "audio", "duration": "10"}],
+        "format": {"duration": "10"},
+    }), stderr="", returncode=0)
+    decode = SimpleNamespace(stdout=progress, stderr=stderr, returncode=0)
+    with (
+        mock.patch("videobatch_fast.verification.ffprobe_path", return_value="ffprobe"),
+        mock.patch("videobatch_fast.verification.ffmpeg_path", return_value="ffmpeg"),
+        mock.patch("videobatch_fast.verification.subprocess.run", side_effect=[probe, decode]),
+    ):
+        ok, detail = verify_output(job.output, job, "Vollständig")
+    assert not ok and message in detail
+
+
+def test_output_verification_rejects_probe_error_despite_zero_exit(tmp_path: Path) -> None:
+    job = _job(tmp_path)
+    job.output.write_bytes(b"fixture")
+    probe = SimpleNamespace(stdout=json.dumps({
+        "streams": [{"codec_type": "video"}, {"codec_type": "audio"}],
+        "format": {"duration": "10"},
+    }), stderr="invalid packet", returncode=0)
+    with (
+        mock.patch("videobatch_fast.verification.ffprobe_path", return_value="ffprobe"),
+        mock.patch("videobatch_fast.verification.subprocess.run", return_value=probe) as run,
+    ):
+        ok, detail = verify_output(job.output, job, "Vollständig")
+    assert not ok and "FFprobe meldet" in detail
+    assert run.call_count == 1

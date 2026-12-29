@@ -288,7 +288,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "88c9ae3e371ebe648c31504f965e0d79efcc73a6",
+      "blob_sha1": "4df340f693ed30ff3d37117a486a7a3b747ed344",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -337,14 +337,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "eceefe2c905ee70e3d00d1d93317149e73a1b45b",
+      "blob_sha1": "277f9548167fcb31c842ddb17209d01d8fe81e56",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "2ec0eee68876f070bba3c63942c91341c7643b13",
+      "blob_sha1": "2ecb45be89c196da8a45307e6f4fc550be363200",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -848,7 +848,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "8b4e7c46b1a7f32751d683a17cb39e314d556fb0",
+      "blob_sha1": "cfd712b70b23360945df38c4ec5191726dba9cb5",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -3788,7 +3788,7 @@
       "path": "src/videobatch_fast/validation.py"
     },
     {
-      "blob_sha1": "9654c2b09c3e606fd528ab5767c3d2f0b08f19be",
+      "blob_sha1": "f4fa6dc6b3082a9d6504f5abaecce8fb0176e540",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4887,7 +4887,7 @@
       "path": "tests/test_real_ffmpeg.py"
     },
     {
-      "blob_sha1": "eb3f85c1de22054ba3908d5e9710ca81ba6e11fd",
+      "blob_sha1": "87905d45c88daaf0d5e51e9f998567992af0d2fe",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4943,14 +4943,14 @@
       "path": "tests/test_release_finalization_rc9.py"
     },
     {
-      "blob_sha1": "9f025536f21dbc41a55c7e40b627771e2e30a56a",
+      "blob_sha1": "7ed40872272bb51fb9a83d971aa73fa7ee8b0a94",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/test_release_hardening_2_8_3_rc4.py"
     },
     {
-      "blob_sha1": "942ab9b475ec3049c6240889469b42755921f5ef",
+      "blob_sha1": "4634fd6a5c899d3c8424deaffbadf4dda6e569c7",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
