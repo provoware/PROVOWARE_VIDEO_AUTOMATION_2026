@@ -3,6 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 import random
+import os
+import selectors
+import signal
+import time
 import subprocess
 import sys
 import stat
@@ -61,14 +65,36 @@ def _isolated_capture_datetime(path: Path) -> datetime | None:
     try:
         if not stat.S_ISREG(path.stat().st_mode):
             return None
-        result = subprocess.run(
+        with subprocess.Popen(
             [sys.executable, "-I", "-c", _PILLOW_WORKER, str(path.absolute())],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, timeout=5, check=True,
-        )
-        if len(result.stdout) > 64:
-            return None
-        return datetime.fromisoformat(result.stdout.decode("ascii").strip())
+            stderr=subprocess.DEVNULL, start_new_session=True,
+        ) as process:
+            deadline = time.monotonic() + 5
+            output = bytearray()
+            try:
+                assert process.stdout is not None
+                with selectors.DefaultSelector() as selector:
+                    selector.register(process.stdout, selectors.EVENT_READ)
+                    while True:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not selector.select(remaining):
+                            return None
+                        chunk = os.read(process.stdout.fileno(), 65 - len(output))
+                        if not chunk:
+                            break
+                        output.extend(chunk)
+                        if len(output) > 64:
+                            return None
+                if process.wait(timeout=max(0, deadline - time.monotonic())) != 0:
+                    return None
+                return datetime.fromisoformat(output.decode("ascii").strip())
+            finally:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
 
