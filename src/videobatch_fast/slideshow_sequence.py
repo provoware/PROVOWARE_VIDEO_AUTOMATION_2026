@@ -3,6 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 import random
+import subprocess
+import sys
+import stat
 from typing import Iterable
 
 from .exif_metadata import read_exif_dates
@@ -25,25 +28,49 @@ def _capture_datetime(path: Path) -> datetime | None:
                 return datetime.strptime(tags.get(tag, ""), fmt)
             except ValueError:
                 continue
-    # Transitional compatibility fallback for unsupported metadata containers.
-    from PIL import Image
+    return _isolated_capture_datetime(path)
 
-    try:
-        with Image.open(path) as image:
-            exif = image.getexif()
-            for tag in _EXIF_DATE_TAGS:
-                raw = exif.get(tag)
-                if not raw:
+
+_PILLOW_WORKER = """
+import resource
+import sys
+resource.setrlimit(resource.RLIMIT_AS, (256 * 1024**2, 256 * 1024**2))
+resource.setrlimit(resource.RLIMIT_CPU, (2, 3))
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+from PIL import Image
+from datetime import datetime
+import warnings
+warnings.simplefilter("error", Image.DecompressionBombWarning)
+try:
+    with Image.open(sys.argv[1]) as image:
+        exif = image.getexif()
+        for tag in (36867, 36868, 306):
+            value = str(exif.get(tag, "")).strip().replace(chr(0), "")
+            for fmt in ("%Y:%m:%d %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+                try:
+                    print(datetime.strptime(value, fmt).isoformat())
+                    sys.exit(0)
+                except ValueError:
                     continue
-                value = str(raw).strip().replace("\x00", "")
-                for fmt in _EXIF_FORMATS:
-                    try:
-                        return datetime.strptime(value, fmt)
-                    except ValueError:
-                        continue
-    except (OSError, ValueError, Image.DecompressionBombError):
+except (OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+    pass
+"""
+
+
+def _isolated_capture_datetime(path: Path) -> datetime | None:
+    try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            return None
+        result = subprocess.run(
+            [sys.executable, "-I", "-c", _PILLOW_WORKER, str(path.absolute())],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, timeout=5, check=True,
+        )
+        if len(result.stdout) > 64:
+            return None
+        return datetime.fromisoformat(result.stdout.decode("ascii").strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    return None
 
 
 def capture_timestamp(path: Path) -> float:
