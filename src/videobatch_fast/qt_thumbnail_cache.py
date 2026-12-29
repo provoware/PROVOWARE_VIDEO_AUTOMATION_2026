@@ -16,7 +16,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage
 
 from .paths import cache_dir
-from .preview_service import PreviewError, build_preview, load_qt_preview_bitmap
+from .preview_service import PreviewError, PreviewLimitError, build_preview, load_qt_preview_bitmap
 from .probe import IMAGE_EXTENSIONS
 
 _THUMB_NAME = re.compile(r"^[a-f0-9]{32}\.png$")
@@ -40,11 +40,15 @@ def thumbnail_path(source: Path) -> Path:
     return thumbnail_directory() / f"{digest}.png"
 
 
-def _read_small(path: Path) -> QImage:
+def _read_small(path: Path, *, reject_limits: bool = False) -> QImage:
     try:
         return load_qt_preview_bitmap(
             path, max_width=THUMB_SIZE.width(), max_height=THUMB_SIZE.height()
         )
+    except PreviewLimitError:
+        if reject_limits:
+            raise
+        return QImage()
     except PreviewError:
         return QImage()
 
@@ -71,7 +75,10 @@ def load_thumbnail(source: Path) -> QImage:
         except OSError:
             pass
 
-    image = _read_small(source)
+    try:
+        image = _read_small(source, reject_limits=True)
+    except PreviewLimitError:
+        return QImage()
     if image.isNull():
         # AVIF/HEIC support depends on installed Qt image plugins.
         # Use the already existing FFmpeg preview implementation as fallback.
