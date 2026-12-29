@@ -77,3 +77,43 @@ def test_capture_order_reference(tmp_path):
     actual = sorted(paths, key=lambda p: (candidate_timestamp(p), p.name.casefold()))
     assert actual == expected
     assert actual == [paths[0], paths[2], paths[1]]
+
+
+@pytest.mark.parametrize("endian, marker", [("<", b"II"), (">", b"MM")])
+def test_nested_exif_priority(tmp_path, monkeypatch, endian, marker):
+    path = tmp_path / "nested.tiff"
+    pack = lambda fmt, *values: struct.pack(endian + fmt, *values)
+    data = marker + pack("HI", 42, 8)
+    data += pack("H", 2)
+    data += pack("HHII", 306, 2, 20, 56)
+    data += pack("HHII", 34665, 4, 1, 38)
+    data += pack("I", 0)
+    data += pack("H", 1) + pack("HHII", 36867, 2, 20, 76) + pack("I", 0)
+    data += b"2022:01:01 00:00:00\x00"
+    data += b"2020:01:01 00:00:00\x00"
+    path.write_bytes(data)
+    assert metadata.read_exif_dates(path) == {
+        306: "2022:01:01 00:00:00", 36867: "2020:01:01 00:00:00"
+    }
+    def forbidden(*args, **kwargs):
+        pytest.fail("native metadata must not require Pillow")
+    monkeypatch.setattr(Image, "open", forbidden)
+    assert sequence._capture_datetime(path) == datetime(2020, 1, 1)
+
+
+def test_production_compatibility_fallback(tmp_path, monkeypatch):
+    path = tmp_path / "fallback.jpg"
+    image = Image.new("RGB", (32, 24))
+    exif = image.getexif()
+    exif[306] = "2021:05:06 07:08:09"
+    image.save(path, exif=exif)
+    monkeypatch.setattr(sequence, "read_exif_dates", lambda _: {})
+    assert sequence._capture_datetime(path) == datetime(2021, 5, 6, 7, 8, 9)
+
+
+def test_production_mtime_fallback(tmp_path):
+    path = tmp_path / "broken.jpg"
+    path.write_bytes(b"invalid")
+    os.utime(path, (1600000000, 1600000000))
+    assert sequence.capture_timestamp(path) == 1600000000
+    assert sequence.capture_timestamp(tmp_path / "missing.jpg") == 0.0
