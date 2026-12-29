@@ -8,9 +8,11 @@
 
 > 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
 
-> Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integration und reale Endabnahme noch offen.
+> Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integriert in b14f52c; reale Endabnahme noch offen.
 
-> Entwicklungsprüfung #345: Native Qt-Aufnahmen bleiben unverändert; historische Tk-Aufnahmen werden auf XComposite umgestellt. EXIF wird ohne Bilddekodierung nativ gelesen, der Qt-Decoder ist alleiniger Vorschaupfad und Pillow ist aus den Laufzeit-Locks entfernt. Die vollständige CI und KDE/XWayland-Endabnahme bleiben Freigabebedingungen.
+> Entwicklungsprüfung #345: Native Qt-Aufnahmen bleiben unverändert; historische Tk-Aufnahmen werden auf XComposite umgestellt. EXIF wird ohne Bilddekodierung nativ gelesen, der Qt-Decoder ist alleiniger Vorschaupfad und Pillow ist aus den Laufzeit-Locks entfernt. Integriert in be4a0c8 nach grüner CI und Audit; KDE/XWayland-Endabnahme bleibt offen.
+
+> Entwicklungsprüfung #346: MP4-Ausgaben werden ohne pauschale Mindestdateigröße anhand von Audio-/Videostreams, Dauer und im vollständigen Modus tatsächlicher Dekodierung bis zum bestätigten Ende geprüft. CI und reale Endabnahme bleiben Freigabebedingungen.
 
 ### Inhaltsverzeichnis
 
