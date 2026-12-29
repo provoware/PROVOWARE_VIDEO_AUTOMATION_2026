@@ -543,3 +543,41 @@ print(json.dumps(dict(mode=mode, size=size, wall_ms=elapsed, cpu_ms=cpu_ms,
         assert sample["size"] == [320,180]
         samples.append(sample)
     print("DECODER_COMPARISON", json.dumps({"format":format,"samples":samples}))
+
+
+def test_preview_startup_without_pillow(tmp_path):
+    import os
+    import subprocess
+    import sys
+    source = tmp_path / "source.png"
+    image = QImage(640, 480, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(source))
+    worker = """
+import sys
+import importlib.abc
+from pathlib import Path
+class RejectPillow(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'PIL' or fullname.startswith('PIL.'):
+            raise ImportError('Pillow deliberately unavailable')
+sys.meta_path.insert(0, RejectPillow())
+from videobatch_fast import preview_service as service
+from videobatch_fast import ui_selection_preview_mixin
+from videobatch_fast import slideshow_editor
+from videobatch_fast import qt_thumbnail_cache
+image = service.load_qt_preview_bitmap(Path(sys.argv[1]), max_width=320, max_height=240)
+assert (image.width(), image.height()) == (320,240)
+assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
+try:
+    service.load_preview_bitmap(Path(sys.argv[1]), max_width=320, max_height=240)
+except ImportError:
+    print('PILLOW_FREE_PREVIEW_IMPORT=PASS')
+else:
+    raise AssertionError('Import blocker did not work')
+"""
+    result = subprocess.run([sys.executable, "-c", worker, str(source)],
+        capture_output=True, text=True, timeout=30,
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+    assert result.returncode == 0, result.stderr
+    assert "PILLOW_FREE_PREVIEW_IMPORT=PASS" in result.stdout
