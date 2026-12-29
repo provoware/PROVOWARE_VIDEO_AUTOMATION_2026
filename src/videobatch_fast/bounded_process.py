@@ -50,7 +50,20 @@ def run_bounded(command: list[str], *, timeout: float,
                         if len(chunk) > available:
                             raise subprocess.SubprocessError("Media output limit exceeded")
                         buffers[key.data].extend(chunk)
-            code = process.wait(timeout=max(0, deadline - time.monotonic()))
+            while True:
+                status = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                if status is not None:
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                time.sleep(min(0.01, remaining))
+            # Keep the leader unreaped until its group has been terminated.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            code = process.wait()
             return subprocess.CompletedProcess(
                 command, code, buffers[0].decode("utf-8", errors="replace"),
                 buffers[1].decode("utf-8", errors="replace"))
