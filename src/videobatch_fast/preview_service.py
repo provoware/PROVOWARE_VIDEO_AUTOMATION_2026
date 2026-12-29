@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Iterator
 
 if TYPE_CHECKING:
     from PySide6.QtGui import QImage
-
-from PIL import Image, UnidentifiedImageError
+    from PIL import Image
 
 from .paths import cache_dir
 from .bounded_process import run_bounded
@@ -419,7 +418,8 @@ def load_preview_bitmap(
     max_width: int,
     max_height: int,
 ) -> Image.Image:
-    """Load a generated preview defensively before handing pixels to Tk."""
+    """Legacy compatibility and benchmark interface; import Pillow only on demand."""
+    from PIL import Image, UnidentifiedImageError
     path = Path(preview_path)
     try:
         size = path.stat().st_size
