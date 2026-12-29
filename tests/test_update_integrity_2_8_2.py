@@ -1198,6 +1198,7 @@ def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, da
 @pytest.mark.parametrize("revision, digest_name", [
     ("b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc", "_PRE_LINK_GUARD_RESCUE_SHA256"),
     ("ee2e32dda2dbf8613c4cf753ecb57829c5cf76e0", "_PRE_WORK_GUARD_RESCUE_SHA256"),
+    ("ae2485d7040fdd01b3a5063ad6121ff625a7977d", "_PRE_ANCESTOR_GUARD_RESCUE_SHA256"),
 ])
 def test_published_rescue_predecessor_migration(tmp_path: Path, revision: str, digest_name: str) -> None:
     root = tmp_path / "install"
