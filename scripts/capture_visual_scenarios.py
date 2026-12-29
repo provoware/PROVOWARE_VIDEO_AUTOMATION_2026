@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-from PIL import ImageGrab
+from videobatch_fast.screenshot_capture import capture_tk_window
 from tkinter import Tk
 
 from videobatch_fast.config import DEFAULT_CONFIG
@@ -268,13 +268,11 @@ def capture_scenario(scenario: dict, output_dir: Path) -> tuple[Path, list[str]]
         capture_widget.update_idletasks()
         capture_widget.update()
         time.sleep(0.08)
-        x = capture_widget.winfo_rootx()
-        y = capture_widget.winfo_rooty()
         w = capture_widget.winfo_width()
         h = capture_widget.winfo_height()
         output_dir.mkdir(parents=True, exist_ok=True)
         target = output_dir / f"{scenario_id}.png"
-        ImageGrab.grab(bbox=(x, y, x + w, y + h), all_screens=True).save(target)
+        capture_tk_window(capture_widget, target)
         registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
         all_text = _widget_texts(capture_widget)
         required_texts = scenario.get("required_visible_texts", registry.get("policy", {}).get("required_visible_texts", []))
