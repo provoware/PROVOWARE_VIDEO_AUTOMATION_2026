@@ -182,6 +182,7 @@ def test_real_ffmpeg_central_preview(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("extension,codec", [
     ("mp4", "mpeg4"), ("mkv", "mpeg4"), ("mov", "mpeg4"), ("webm", "libvpx-vp9"),
+    ("mp4", "libx264"), ("mkv", "libx265"), ("mkv", "libaom-av1"), ("webm", "libvpx"),
 ])
 def test_real_video_preview_matrix(tmp_path, monkeypatch, extension, codec):
     import subprocess
@@ -207,3 +208,40 @@ def test_real_video_preview_matrix(tmp_path, monkeypatch, extension, codec):
     assert color.red() > 200 and color.green() < 40 and color.blue() < 40
     assert source.read_bytes() == original
     assert service.build_preview(source, width=320) == result
+
+
+@pytest.mark.parametrize("payload", [b"", b"not a video", b"\x00\x00\x00\x18ftypisom"])
+def test_invalid_video_no_preview(tmp_path, monkeypatch, payload):
+    from videobatch_fast import preview_service as service
+    source = tmp_path / "broken.mp4"
+    source.write_bytes(payload)
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    with pytest.raises(service.PreviewError):
+        service.build_preview(source)
+    assert source.read_bytes() == payload
+    assert not list(cache.glob("*.png"))
+    assert not list(cache.glob("*.partial"))
+
+
+def test_decoder_limit_independent_of_probe(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path
+    if not ffmpeg_path():
+        pytest.skip("real FFmpeg required")
+    source = tmp_path / "source.png"
+    image = QImage(640, 480, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(source))
+    monkeypatch.setattr(service, "MAX_PREVIEW_PIXELS", 100000)
+    monkeypatch.setattr(service, "probe_media", lambda _: SimpleNamespace(
+        kind="image", width=64, height=64))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    with pytest.raises(service.PreviewError):
+        service.build_preview(source, width=320)
+    assert not list(cache.glob("*.png"))
+    assert not list(cache.glob("*.partial"))
