@@ -117,3 +117,46 @@ def test_production_mtime_fallback(tmp_path):
     os.utime(path, (1600000000, 1600000000))
     assert sequence.capture_timestamp(path) == 1600000000
     assert sequence.capture_timestamp(tmp_path / "missing.jpg") == 0.0
+
+
+@pytest.mark.parametrize("worker", [
+    "raise SystemExit(1)",
+    "print('invalid date')",
+    "print('x' * 65)",
+    "import time; time.sleep(10)",
+])
+def test_isolated_worker_failure(tmp_path, monkeypatch, worker):
+    path = tmp_path / "source.jpg"
+    path.write_bytes(b"invalid")
+    monkeypatch.setattr(sequence, "_PILLOW_WORKER", worker)
+    assert sequence._isolated_capture_datetime(path) is None
+
+
+def test_isolated_worker_resource_limits(tmp_path, monkeypatch):
+    path = tmp_path / "source.jpg"
+    path.write_bytes(b"invalid")
+    prefix = sequence._PILLOW_WORKER.split("from PIL import Image")[0]
+    worker = prefix + """
+assert resource.getrlimit(resource.RLIMIT_AS) == (256 * 1024**2, 256 * 1024**2)
+assert resource.getrlimit(resource.RLIMIT_CPU) == (2, 3)
+assert resource.getrlimit(resource.RLIMIT_CORE) == (0, 0)
+print("2021-05-06T07:08:09")
+"""
+    monkeypatch.setattr(sequence, "_PILLOW_WORKER", worker)
+    assert sequence._isolated_capture_datetime(path) == datetime(2021, 5, 6, 7, 8, 9)
+
+
+def test_isolated_worker_memory_exhaustion(tmp_path, monkeypatch):
+    path = tmp_path / "source.jpg"
+    path.write_bytes(b"invalid")
+    prefix = sequence._PILLOW_WORKER.split("from PIL import Image")[0]
+    monkeypatch.setattr(sequence, "_PILLOW_WORKER", prefix + "\nbytearray(512 * 1024**2)\n")
+    assert sequence._isolated_capture_datetime(path) is None
+
+
+def test_isolated_worker_cpu_exhaustion(tmp_path, monkeypatch):
+    path = tmp_path / "source.jpg"
+    path.write_bytes(b"invalid")
+    prefix = sequence._PILLOW_WORKER.split("from PIL import Image")[0]
+    monkeypatch.setattr(sequence, "_PILLOW_WORKER", prefix + "\nwhile True: pass\n")
+    assert sequence._isolated_capture_datetime(path) is None
