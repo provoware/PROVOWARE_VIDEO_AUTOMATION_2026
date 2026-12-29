@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterator
@@ -161,8 +162,12 @@ def prune_preview_cache(
         try:
             if protected_resolved is not None and path.resolve() == protected_resolved:
                 continue
-            path.unlink(missing_ok=True)
-        except OSError:
+            with preview_generation_lock(path, timeout_seconds=0):
+                current = path.stat()
+                if current.st_size != size or current.st_atime_ns != _accessed:
+                    continue
+                path.unlink()
+        except (OSError, PreviewError):
             continue
         removed_files += 1
         removed_bytes += size
@@ -274,26 +279,43 @@ def clear_preview_cache(
 def _touch_cache_hit(path: Path) -> None:
     try:
         now = time.time_ns()
-        os.utime(path, ns=(now, path.stat().st_mtime_ns))
+        stat = path.stat()
+        if now - stat.st_atime_ns >= 60_000_000_000:
+            os.utime(path, ns=(now, stat.st_mtime_ns))
     except OSError:
         pass
 
 
 def _valid_preview_png(target: Path) -> bool:
+    try:
+        if target.is_symlink() or not target.is_file():
+            return False
+        stat = target.stat()
+        identity = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        return _validated_png(target, identity, MAX_PREVIEW_FILE_BYTES, MAX_PREVIEW_PIXELS)
+    except OSError:
+        return False
+
+
+@lru_cache(maxsize=256)
+def _validated_png(target: Path, identity: tuple[int, ...], byte_limit: int, pixel_limit: int) -> bool:
     from PySide6.QtGui import QImageReader
 
     try:
         if not target.is_file() or target.is_symlink():
             return False
-        if not PREVIEW_CACHE_MIN_FILE_BYTES < target.stat().st_size <= MAX_PREVIEW_FILE_BYTES:
+        if not PREVIEW_CACHE_MIN_FILE_BYTES < target.stat().st_size <= byte_limit:
             return False
         reader = QImageReader(str(target), b"png")
         size = reader.size()
         if size.width() <= 0 or size.height() <= 0:
             return False
-        if size.width() * size.height() > MAX_PREVIEW_PIXELS:
+        if size.width() * size.height() > pixel_limit:
             return False
-        return not reader.read().isNull()
+        if reader.read().isNull():
+            return False
+        stat = target.stat()
+        return identity == (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
     except OSError:
         return False
 
@@ -331,9 +353,6 @@ def build_preview(source: Path, width: int = 1280) -> Path:
     if not binary:
         raise PreviewError("FFmpeg fehlt.")
     target = preview_cache_path(source, width)
-    if _use_cache_hit(target):
-        return target
-
     with preview_generation_lock(target):
         if _use_cache_hit(target):
             return target
