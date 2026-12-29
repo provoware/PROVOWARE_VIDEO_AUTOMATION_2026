@@ -324,7 +324,7 @@ def build_preview(source: Path, width: int = 1280) -> Path:
             f".{target.name}.{os.getpid()}{PREVIEW_CACHE_TEMP_SUFFIX}"
         )
         temporary.unlink(missing_ok=True)
-        command = [binary, "-nostdin", "-v", "error", "-y", "-max_alloc", str(256 * 1024 * 1024), "-filter_threads", "1", "-threads", "1", "-protocol_whitelist", "file"]
+        command = [binary, "-nostdin", "-v", "error", "-y", "-max_alloc", str(256 * 1024 * 1024), "-filter_threads", "1", "-threads", "1", "-protocol_whitelist", "file", "-max_pixels", str(MAX_PREVIEW_PIXELS), "-xerror"]
         if info.kind == "video":
             command += ["-ss", "0.5"]
         command += [
@@ -359,7 +359,7 @@ def build_preview(source: Path, width: int = 1280) -> Path:
             or temporary.stat().st_size < PREVIEW_CACHE_MIN_FILE_BYTES
         ):
             temporary.unlink(missing_ok=True)
-            detail = (result.stderr or "Vorschau konnte nicht erzeugt werden.").strip().splitlines()[-1]
+            detail = (result.stderr.strip() or "Vorschau konnte nicht erzeugt werden.").splitlines()[-1]
             raise PreviewError(detail)
 
         try:
