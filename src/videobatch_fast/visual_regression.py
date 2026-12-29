@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
-import math
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageStat
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage, QImageReader
+
+from .preview_service import MAX_PREVIEW_FILE_BYTES, MAX_PREVIEW_PIXELS
 
 from .registry import PROJECT_ROOT, load_json
 
@@ -21,15 +23,40 @@ class VisualComparison:
     message: str
 
 
-def _dhash(image: Image.Image, size: int = 8) -> int:
-    gray = image.convert("L").resize((size + 1, size), Image.Resampling.LANCZOS)
-    pixels = list(gray.get_flattened_data())
+def _read_image(path: Path) -> QImage:
+    if not path.is_file() or path.stat().st_size > MAX_PREVIEW_FILE_BYTES:
+        raise ValueError(f"Ungültige Bilddatei: {path}")
+    reader = QImageReader(str(path))
+    size = reader.size()
+    if not size.isValid() or size.width() * size.height() > MAX_PREVIEW_PIXELS:
+        raise ValueError(f"Ungültige Bilddimensionen: {path}")
+    image = reader.read()
+    if image.isNull():
+        raise ValueError(f"Bild nicht lesbar: {path}")
+    return image
+
+
+def _resize(image: QImage, width: int, height: int, *, smooth: bool = True) -> QImage:
+    return image.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation if smooth
+                        else Qt.TransformationMode.FastTransformation)
+
+
+def _rgb(image: QImage) -> bytes:
+    rgb = image.convertToFormat(QImage.Format.Format_RGB888)
+    stride = rgb.bytesPerLine()
+    width = rgb.width() * 3
+    data = rgb.constBits()
+    return b"".join(data[y*stride:y*stride+width] for y in range(rgb.height()))
+
+
+def _dhash(image: QImage, size: int = 8) -> int:
+    gray = _resize(image.convertToFormat(QImage.Format.Format_Grayscale8), size+1, size)
     value = 0
     for row in range(size):
         for col in range(size):
-            left = pixels[row * (size + 1) + col]
-            right = pixels[row * (size + 1) + col + 1]
-            value = (value << 1) | int(left > right)
+            value = (value << 1) | int(gray.pixelColor(col,row).red() >
+                                       gray.pixelColor(col+1,row).red())
     return value
 
 
@@ -37,12 +64,15 @@ def _hamming(left: int, right: int) -> int:
     return (left ^ right).bit_count()
 
 
-def _mean_difference(left: Image.Image, right: Image.Image) -> float:
-    if left.size != right.size:
-        right = right.resize(left.size, Image.Resampling.LANCZOS)
-    diff = ImageChops.difference(left.convert("RGB"), right.convert("RGB"))
-    stat = ImageStat.Stat(diff)
-    return sum(stat.mean) / (3.0 * 255.0)
+def _difference(left: QImage, right: QImage) -> bytes:
+    if left.size() != right.size():
+        right = _resize(right, left.width(), left.height())
+    return bytes(abs(a-b) for a,b in zip(_rgb(left), _rgb(right), strict=True))
+
+
+def _mean_difference(left: QImage, right: QImage) -> float:
+    diff = _difference(left, right)
+    return sum(diff) / (len(diff) * 255.0)
 
 
 def compare_visual(scenario_id: str, baseline: Path, actual: Path) -> VisualComparison:
@@ -54,9 +84,12 @@ def compare_visual(scenario_id: str, baseline: Path, actual: Path) -> VisualComp
         return VisualComparison(scenario_id, False, 1.0, 64, str(baseline), str(actual), "Referenzbild fehlt. Kandidat darf nicht automatisch akzeptiert werden.")
     if not actual.is_file():
         return VisualComparison(scenario_id, False, 1.0, 64, str(baseline), str(actual), "Aktuelles Bildschirmbild fehlt.")
-    with Image.open(baseline) as base_image, Image.open(actual) as actual_image:
+    try:
+        base_image, actual_image = _read_image(baseline), _read_image(actual)
         mean = _mean_difference(base_image, actual_image)
         distance = _hamming(_dhash(base_image), _dhash(actual_image))
+    except (OSError, ValueError) as exc:
+        return VisualComparison(scenario_id, False, 1.0, 64, str(baseline), str(actual), str(exc))
     passed = mean <= maximum_mean and distance <= maximum_hash
     message = "Visuelle Referenz bestanden." if passed else f"Abweichung zu groß: Mittelwert {mean:.4f}, dHash {distance}."
     return VisualComparison(scenario_id, passed, mean, distance, str(baseline), str(actual), message)
@@ -81,15 +114,17 @@ def validate_reference_palette(image_path: Path | None = None) -> list[str]:
     if not path.is_file():
         return [f"Designreferenz fehlt: {path}"]
     errors: list[str] = []
-    with Image.open(path) as image:
-        width, height = image.size
-        if width < 700 or height < 600:
-            errors.append(f"Designreferenz ist unerwartet klein: {width}x{height}")
-        rgb = image.convert("RGB").resize((160, 140), Image.Resampling.LANCZOS)
-        colors = rgb.getcolors(maxcolors=160 * 140) or []
-        dark_pixels = sum(count for count, color in colors if sum(color) / 3 < 50)
-        if dark_pixels < 0.45 * 160 * 140:
-            errors.append("Designreferenz besitzt nicht den erwarteten dunklen Grundcharakter.")
+    try:
+        image = _read_image(path)
+    except (OSError, ValueError) as exc:
+        return [str(exc)]
+    width, height = image.width(), image.height()
+    if width < 700 or height < 600:
+        errors.append(f"Designreferenz ist unerwartet klein: {width}x{height}")
+    pixels = _rgb(_resize(image, 160, 140))
+    dark_pixels = sum(sum(pixels[i:i+3]) < 150 for i in range(0,len(pixels),3))
+    if dark_pixels < 0.45 * 160 * 140:
+        errors.append("Designreferenz besitzt nicht den erwarteten dunklen Grundcharakter.")
     return errors
 
 
@@ -97,8 +132,11 @@ def validate_semantic_colors(image_path: Path, tolerance: int = 8, minimum_pixel
     registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
     expected = expected_colors if expected_colors is not None else registry.get("policy", {}).get("required_semantic_colors", [])
     errors: list[str] = []
-    with Image.open(image_path) as image:
-        pixels = list(image.convert("RGB").resize((640, 360), Image.Resampling.NEAREST).get_flattened_data())
+    try:
+        data = _rgb(_resize(_read_image(image_path), 640, 360, smooth=False))
+    except (OSError, ValueError) as exc:
+        return [str(exc)]
+    pixels = list(zip(data[::3], data[1::3], data[2::3], strict=True))
     for value in expected:
         raw = str(value).lstrip("#")
         target = tuple(int(raw[index:index + 2], 16) for index in (0, 2, 4))
@@ -109,13 +147,15 @@ def validate_semantic_colors(image_path: Path, tolerance: int = 8, minimum_pixel
 
 
 def create_difference_image(baseline: Path, actual: Path, target: Path) -> Path:
+    if target.resolve() in (baseline.resolve(), actual.resolve()) or (
+        target.exists() and any(target.samefile(path) for path in (baseline, actual))
+    ):
+        raise ValueError("Differenzbild darf keine Eingabedatei überschreiben.")
+    base, current = _read_image(baseline), _read_image(actual)
+    data = _difference(base, current).translate(bytes(min(255, v*4) for v in range(256)))
+    enhanced = QImage(data, base.width(), base.height(), base.width()*3,
+                      QImage.Format.Format_RGB888).copy()
     target.parent.mkdir(parents=True, exist_ok=True)
-    with Image.open(baseline) as base_image, Image.open(actual) as actual_image:
-        base = base_image.convert("RGB")
-        current = actual_image.convert("RGB")
-        if base.size != current.size:
-            current = current.resize(base.size, Image.Resampling.LANCZOS)
-        diff = ImageChops.difference(base, current)
-        enhanced = diff.point(lambda value: min(255, value * 4))
-        enhanced.save(target)
+    if not enhanced.save(str(target)):
+        raise OSError(f"Differenzbild konnte nicht gespeichert werden: {target}")
     return target
