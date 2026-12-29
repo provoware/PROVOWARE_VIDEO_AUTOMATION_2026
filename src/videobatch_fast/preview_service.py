@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 from PIL import Image, UnidentifiedImageError
 
 from .paths import cache_dir
+from .bounded_process import run_bounded
 from .probe import classify_extension, ffmpeg_path, probe_media
 
 
@@ -347,14 +348,8 @@ def build_preview(source: Path, width: int = 1280) -> Path:
             str(temporary),
         ]
         try:
-            result = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                errors="replace",
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
+            result = run_bounded(command, timeout=30)
+        except (OSError, subprocess.SubprocessError) as exc:
             temporary.unlink(missing_ok=True)
             raise PreviewError("Vorschau-Erzeugung wurde sicher abgebrochen.") from exc
 
