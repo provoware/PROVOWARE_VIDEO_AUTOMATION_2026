@@ -50,3 +50,34 @@ def test_file_limit(tmp_path):
 def test_combined_output_limit():
     with pytest.raises(subprocess.SubprocessError, match="output limit"):
         run_code("import os; os.write(1,b'x'*600); os.write(2,b'y'*600)", timeout=5, output_limit=1024)
+
+
+@pytest.mark.parametrize("timeout_case", [False, True])
+def test_descendant_cleanup(tmp_path, timeout_case):
+    import time
+    from pathlib import Path
+    pidfile = tmp_path / "child.pid"
+    code = (
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], "
+        "stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        + f"open({str(pidfile)!r}, 'w').write(str(child.pid))\n"
+        + ("time.sleep(30)\n" if timeout_case else "")
+    )
+    if timeout_case:
+        with pytest.raises(subprocess.TimeoutExpired):
+            run_code(code, timeout=2)
+    else:
+        assert run_code(code, timeout=5).returncode == 0
+    pid = int(pidfile.read_text())
+    status = Path(f"/proc/{pid}/stat")
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        try:
+            state = status.read_text().rsplit(")", 1)[1].split()[0]
+        except FileNotFoundError:
+            return
+        if state == "Z":
+            return  # Terminated; reaping belongs to the adopting parent.
+        time.sleep(0.02)
+    pytest.fail("Descendant still running after controller exit")
