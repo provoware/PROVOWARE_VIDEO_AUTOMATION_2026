@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 from functools import lru_cache
-from operator import mul
 from dataclasses import dataclass, asdict
 from pathlib import Path
+from collections import OrderedDict
+from threading import Lock
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QImageReader
@@ -84,19 +86,35 @@ def _filter_weights(source: int, target: int) -> tuple:
     return tuple(rows)
 
 
+def _dot(values: bytes, coeff: tuple) -> int:
+    # Python 3.12+ provides a native integer dot product without intermediate lists.
+    return math.sumprod(values, coeff)
+
+
 def _filtered(values: bytes, weights: tuple) -> bytes:
-    return bytes(max(0, min(255, (sum(map(mul, values[start:start+len(coeff)], coeff))
+    return bytes(max(0, min(255, (_dot(values[start:start+len(coeff)], coeff)
                                 + (1 << (_FILTER_BITS - 1))) >> _FILTER_BITS))
                  for start, coeff in weights)
 
 
+def _luminance(rgb: bytes) -> bytes:
+    @lru_cache(maxsize=4096)
+    def channel(r: int, g: int, b: int) -> int:
+        return (19595*r + 38470*g + 7471*b + 32768) >> 16
+
+    return bytes(map(channel, rgb[::3], rgb[1::3], rgb[2::3]))
+
+
 def _legacy_hash_pixels(image: QImage, width: int, height: int) -> bytes:
+    return _hash_pixels_rgb(_rgb(image), image.width(), image.height(), width, height)
+
+
+def _hash_pixels_rgb(rgb: bytes, sw: int, sh: int, width: int, height: int) -> bytes:
     # Preserve the historical luminance and separable Lanczos rounding
     # rather than changing the meaning of the registered dHash threshold.
-    rgb = _rgb(image)
-    gray = bytes((19595*r + 38470*g + 7471*b + 32768) >> 16
-                 for r,g,b in zip(rgb[::3], rgb[1::3], rgb[2::3], strict=True))
-    sw, sh = image.width(), image.height()
+    # Repeated UI colors benefit from a bounded per-image lookup; exact
+    # integer luminance is retained for every color, including photographs.
+    gray = _luminance(rgb)
     if sw != width:
         horizontal = _filter_weights(sw, width)
         gray = b"".join(_filtered(gray[y*sw:(y+1)*sw], horizontal)
@@ -108,13 +126,28 @@ def _legacy_hash_pixels(image: QImage, width: int, height: int) -> bytes:
     return bytes(columns[x][y] for y in range(height) for x in range(width))
 
 
+_HASH_CACHE: OrderedDict[tuple[bytes, int, int, int], int] = OrderedDict()
+_HASH_CACHE_LOCK = Lock()
+
+
 def _dhash(image: QImage, size: int = 8) -> int:
-    pixels = _legacy_hash_pixels(image, size+1, size)
+    rgb = _rgb(image)
+    key = (hashlib.sha256(rgb).digest(), image.width(), image.height(), size)
+    with _HASH_CACHE_LOCK:
+        if key in _HASH_CACHE:
+            _HASH_CACHE.move_to_end(key)
+            return _HASH_CACHE[key]
+    pixels = _hash_pixels_rgb(rgb, image.width(), image.height(), size+1, size)
     value = 0
     for row in range(size):
         for col in range(size):
             offset = row * (size+1) + col
             value = (value << 1) | int(pixels[offset] > pixels[offset+1])
+    with _HASH_CACHE_LOCK:
+        _HASH_CACHE[key] = value
+        _HASH_CACHE.move_to_end(key)
+        while len(_HASH_CACHE) > 256:
+            _HASH_CACHE.popitem(last=False)
     return value
 
 
