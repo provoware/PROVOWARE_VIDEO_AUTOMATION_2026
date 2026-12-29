@@ -43,7 +43,8 @@
     exit 1
   fi
   printf '%s\n' "[1/5] Systempakete vorbereiten"
-  sudo apt update && sudo apt install git python3 python3-venv ffmpeg
+  sudo apt update
+  sudo apt install git python3 python3-venv ffmpeg
   printf '%s\n' "[2/5] Python-Version prüfen"
   python3 -c 'import sys; sys.exit("Python 3.11 oder neuer erforderlich") if sys.version_info < (3,11) else None'
   printf '%s\n' "[3/5] Projekt herunterladen"
