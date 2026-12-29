@@ -1204,10 +1204,9 @@ def test_published_rescue_predecessor_migration(tmp_path: Path, revision: str, d
     root = tmp_path / "install"
     root.mkdir()
     repo = Path(__file__).resolve().parents[1]
-    previous = subprocess.run(
-        ["git", "show", f"{revision}:scripts/local_update_rescue.py"],
-        cwd=repo, capture_output=True, check=True, timeout=10,
-    ).stdout
+    # Byte-for-byte historical controller fixtures remain available in shallow
+    # CI checkouts and after the original development branches are deleted.
+    previous = (repo / "tests/fixtures/update_rescue" / f"{revision}.txt").read_bytes()
     digest = hashlib.sha256(previous).hexdigest()
     assert digest == getattr(updates, digest_name)
     controller = tmp_path / ".install.independent_start.py"

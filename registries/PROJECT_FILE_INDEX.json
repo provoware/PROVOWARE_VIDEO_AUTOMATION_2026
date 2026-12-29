@@ -1,7 +1,7 @@
 {
   "directories": [
     {
-      "file_count_recursive": 678,
+      "file_count_recursive": 681,
       "path": "."
     },
     {
@@ -169,12 +169,20 @@
       "path": "src/videobatch_fast"
     },
     {
-      "file_count_recursive": 157,
+      "file_count_recursive": 160,
       "path": "tests"
     },
     {
       "file_count_recursive": 18,
       "path": "tests/baselines"
+    },
+    {
+      "file_count_recursive": 3,
+      "path": "tests/fixtures"
+    },
+    {
+      "file_count_recursive": 3,
+      "path": "tests/fixtures/update_rescue"
     },
     {
       "file_count_recursive": 7,
@@ -189,7 +197,7 @@
       "path": "visual_inspection"
     }
   ],
-  "file_count": 678,
+  "file_count": 681,
   "files": [
     {
       "blob_sha1": "2d03e169a3b5388838745e9ae92de4d88b340b72",
@@ -332,7 +340,7 @@
       "path": "README.md"
     },
     {
-      "blob_sha1": "4bb398fbc2652d05348bdc3e387e0c36f545a6f3",
+      "blob_sha1": "0f3c0e456c8f5fe99b12d576519c9b685d9c3b50",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +844,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "f28d76cdfe9506194cdcb6fb475d6abcd0e6aef7",
+      "blob_sha1": "1b90a1da9d50f382f4dfb8994e5092f098ba33d0",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -3944,6 +3952,27 @@
       "path": "tests/baselines/workspace_preview_1920x1080_100.png"
     },
     {
+      "blob_sha1": "8f614ea4b132dd6928b7569de58ff355e4eaa63a",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/update_rescue/ae2485d7040fdd01b3a5063ad6121ff625a7977d.txt"
+    },
+    {
+      "blob_sha1": "8bec8d6b65a19dfe87c302a12e6e416229f78a9f",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/update_rescue/b22c91f25c5cfabdd7e4d7b0c334f92905dd3dcc.txt"
+    },
+    {
+      "blob_sha1": "c53cd4795d9aeadcd10f94fe30b0fe8b597de3dc",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/update_rescue/ee2e32dda2dbf8613c4cf753ecb57829c5cf76e0.txt"
+    },
+    {
       "blob_sha1": "3e11609c0500bf50b09bc55c9c18c9e83e0f7ccc",
       "category": "tests",
       "lifecycle": "development",
@@ -4861,7 +4890,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "143a7cf4a1b5a11c43e92efe452d33eb958ff4bb",
+      "blob_sha1": "cd280b2bceb226395f584747af46a4b34a3f0b59",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
