@@ -56,7 +56,7 @@ def probe_media_cached(path_text: str, mtime_ns: int, size: int) -> MediaInfo:
         return MediaInfo(path, "unknown", size_bytes=size)
     command = [
         binary, "-v", "error", "-max_alloc", str(256 * 1024**2),
-        "-protocol_whitelist", "file", "-threads", "1", "-show_entries",
+        "-protocol_whitelist", "file", "-threads", "1", "-max_pixels", "24000000", "-show_entries",
         "format=duration:stream=index,codec_type,codec_name,width,height,duration,avg_frame_rate,r_frame_rate",
         "-of", "json", str(path),
     ]
