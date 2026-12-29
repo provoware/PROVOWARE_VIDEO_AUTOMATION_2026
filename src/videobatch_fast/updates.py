@@ -226,6 +226,10 @@ _PREVIOUS_RESCUE_SHA256 = "51aceecd4c25d3c75122cca2c46c89af0002dca239d7986223682
 _STRICT_JOURNAL_RESCUE_SHA256 = "ff7557aea0001bbd1bfbc28419da41e2236f5e80d2cfaf7a97ca4af45a238694"
 
 
+# Published controller before direct installation-link rejection.
+_PRE_LINK_GUARD_RESCUE_SHA256 = "d9bac3982e692cb09afd5e90633ab8e2b69f946477bfdd1f75c1c47652111a1d"
+
+
 def _check_starter_file(path: Path) -> bytes | None:
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {path}")
@@ -277,6 +281,7 @@ def _ensure_independent_starter(install_root: Path) -> Path:
     elif existing_controller != controller_bytes:
         if hashlib.sha256(existing_controller).hexdigest() not in {
             _LEGACY_RESCUE_SHA256, _PREVIOUS_RESCUE_SHA256, _STRICT_JOURNAL_RESCUE_SHA256,
+            _PRE_LINK_GUARD_RESCUE_SHA256,
         }:
             raise OSError(f"Externer Sicherheitsstarter widersprüchlich; nicht überschreiben: {controller}")
         _migrate_independent_controller(controller, existing_controller, controller_bytes)
