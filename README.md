@@ -8,6 +8,8 @@
 
 > 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
 
+> Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integration und reale Endabnahme noch offen.
+
 ### Inhaltsverzeichnis
 
 - [Ebene 1 – Schnellstart zum Kopieren](#schnellstart)

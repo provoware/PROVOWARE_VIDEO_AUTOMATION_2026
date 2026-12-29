@@ -325,14 +325,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "954aaff4d82c4d64e6e0c6212a7f9f8861c7ff9c",
+      "blob_sha1": "c8b835fe17b3cff118f1010d9423bc534ff97f4e",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "afbdcdd6b2e094ccc4d4c4bb61cd53635448a41c",
+      "blob_sha1": "4bb398fbc2652d05348bdc3e387e0c36f545a6f3",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "e94197c6f0d26f545c4303209f10a38430ddd6d1",
+      "blob_sha1": "f28d76cdfe9506194cdcb6fb475d6abcd0e6aef7",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -2327,7 +2327,7 @@
       "path": "scripts/live_desktop_gate.py"
     },
     {
-      "blob_sha1": "8bec8d6b65a19dfe87c302a12e6e416229f78a9f",
+      "blob_sha1": "4504af86d2a0d20da73f1a57932235054198c74e",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -3741,7 +3741,7 @@
       "path": "src/videobatch_fast/update_validation.py"
     },
     {
-      "blob_sha1": "0f89f97c5b0b1dddfa16de916546dea81d1f2d86",
+      "blob_sha1": "70be363a900a1c204e6a64110b46da436501c16c",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4861,7 +4861,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "2e0228bc473b098fa9b4194b6db2bf443bf35632",
+      "blob_sha1": "143a7cf4a1b5a11c43e92efe452d33eb958ff4bb",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
