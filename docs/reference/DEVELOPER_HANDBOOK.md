@@ -53,7 +53,7 @@ RC24 verwendet `SelectionPreviewController`:
 3. Neue Anfragen ersetzen noch wartende Anfragen.
 4. Genau ein Vorschauarbeiter verarbeitet Aufträge seriell.
 5. Ein Generationstoken verwirft verspätete Ergebnisse.
-6. Pillow prüft Datei, Größe und Pixelzahl.
+6. Der native Qt-Decoder prüft Datei, Größe und Pixelzahl; EXIF-Zeitstempel werden ohne Pixeldekodierung gelesen.
 7. `ImageTk.PhotoImage` wird ausschließlich im GUI-Hauptthread erzeugt.
 8. Beim Schließen wird der Controller invalidiert und kontrolliert beendet.
 

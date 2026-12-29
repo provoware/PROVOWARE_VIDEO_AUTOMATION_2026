@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PIL import Image
+from image_fixtures import write_jpeg_exif
 
 from videobatch_fast.command_builder import build_command, can_use_fast_copy
 from videobatch_fast.effects import speed_summary
@@ -47,9 +47,7 @@ class SlideshowCaptureDateTests(unittest.TestCase):
     def test_out_of_range_exif_date_uses_file_mtime(self):
         with tempfile.TemporaryDirectory() as directory:
             image = Path(directory) / "ancient.jpg"
-            exif = Image.Exif()
-            exif[36867] = "0001:01:01 00:00:00"
-            Image.new("RGB", (8, 8)).save(image, exif=exif)
+            write_jpeg_exif(image, 36867, "0001:01:01 00:00:00")
 
             # strptime akzeptiert das Jahr, timestamp() wirft aber ValueError.
             self.assertEqual(capture_timestamp(image), image.stat().st_mtime)

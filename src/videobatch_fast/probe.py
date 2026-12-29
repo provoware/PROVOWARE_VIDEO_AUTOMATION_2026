@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .models import MediaInfo
+from .bounded_process import run_bounded
 
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".aac", ".m4a", ".ogg", ".opus", ".wma", ".aif", ".aiff", ".ape", ".wv"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".avif", ".gif", ".heic", ".heif"}
@@ -54,12 +55,14 @@ def probe_media_cached(path_text: str, mtime_ns: int, size: int) -> MediaInfo:
         # happened, so callers must not treat a damaged file as valid media.
         return MediaInfo(path, "unknown", size_bytes=size)
     command = [
-        binary, "-v", "error", "-show_entries",
+        binary, "-v", "error", "-max_alloc", str(256 * 1024**2),
+        "-protocol_whitelist", "file", "-threads", "1", "-max_pixels", "24000000", "-show_entries",
         "format=duration:stream=index,codec_type,codec_name,width,height,duration,avg_frame_rate,r_frame_rate",
         "-of", "json", str(path),
     ]
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=20, check=True, errors="replace")
+        result = run_bounded(command, timeout=20, cpu=15)
+        result.check_returncode()
         payload = json.loads(result.stdout or "{}")
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError):
         # Sobald ffprobe vorhanden ist, darf eine fehlgeschlagene Inhaltsprüfung

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
-from PIL import Image
+from image_fixtures import write_solid_png
 
 from videobatch_fast.command_builder import build_command
 from videobatch_fast.config import normalize_config
@@ -123,8 +123,8 @@ def test_real_two_image_slideshow_render(tmp_path: Path) -> None:
         target.setframerate(8000)
         target.writeframes(b"\x00\x00" * 8000 * 2)
     images = [tmp_path / "red.png", tmp_path / "blue.png"]
-    Image.new("RGB", (320, 180), "red").save(images[0])
-    Image.new("RGB", (320, 180), "blue").save(images[1])
+    write_solid_png(images[0], (320, 180), "red")
+    write_solid_png(images[1], (320, 180), "blue")
     options = BatchOptions(
         output_dir=tmp_path,
         overwrite=True,

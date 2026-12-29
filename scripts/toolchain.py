@@ -21,6 +21,8 @@ from toolchain_common import (
     ROOT,
     atomic_write_text,
     build_manifest,
+    canonical,
+    wheel_metadata,
     expected_packages,
     load_contract,
     publish_directory,
@@ -152,12 +154,15 @@ def installed_versions(python: Path, contract: dict[str, Any], scope: str) -> di
     expected = expected_packages(contract, package_scope(scope))
     code = (
         "import importlib.metadata as m,json;"
-        f"names={list(expected)!r};"
+        f"names={list(expected)!r};retired={contract.get('retired_distributions', [])!r};"
         "result={};missing=[];"
         "\nfor n in names:\n"
         " try: result[n]=m.version(n)\n"
         " except m.PackageNotFoundError: missing.append(n)\n"
-        "print(json.dumps({'versions':result,'missing':missing},sort_keys=True))"
+        "\nfound=[]\nfor n in retired:\n"
+        " try: m.version(n); found.append(n)\n"
+        " except m.PackageNotFoundError: pass\n"
+        "print(json.dumps({'versions':result,'missing':missing,'retired':found},sort_keys=True))"
     )
     completed = run([str(python), "-c", code], timeout=60)
     if completed.returncode:
@@ -168,6 +173,8 @@ def installed_versions(python: Path, contract: dict[str, Any], scope: str) -> di
         raise RuntimeError("Paketversionsprüfung lieferte keine gültigen Daten.") from exc
     missing = payload.get("missing", [])
     actual = payload.get("versions", {})
+    if payload.get("retired"):
+        raise RuntimeError("Ausgemusterte Pakete installiert: " + ", ".join(sorted(payload["retired"])))
     if missing:
         raise RuntimeError("Pflichtpakete fehlen: " + ", ".join(sorted(missing)))
     if actual != expected:
@@ -185,7 +192,6 @@ def runtime_import_gate(python: Path) -> None:
     """
     code = (
         "import cryptography,cffi,pycparser; "
-        "from PIL import Image; "
         "from PySide6 import QtCore; "
         "assert QtCore.qVersion(); "
         "print('RUNTIME_IMPORTS_OK')"
@@ -291,19 +297,26 @@ def repair_current_metadata(contract: dict[str, Any], scope: str = "all") -> boo
 
 
 def import_local_wheelhouse(source: Path, contract: dict[str, Any], scope: str = "all") -> bool:
-    if source == wheelhouse_path(contract) or source.is_symlink() or not source.is_dir():
+    if source.is_symlink() or not source.is_dir():
         return False
     wheels = sorted(source.glob("*.whl"))
     if not wheels:
         return False
     output = wheelhouse_path(contract)
+    retired = {canonical(name) for name in contract.get("retired_distributions", [])}
+    if source == output and not any(wheel_metadata(w)[0] in retired for w in wheels if w.is_file() and not w.is_symlink()):
+        return False
     output.parent.mkdir(parents=True, exist_ok=True)
     staging: Path | None = Path(tempfile.mkdtemp(prefix=f".{output.name}.import-", dir=output.parent))
     try:
         for wheel in wheels:
             if wheel.is_symlink() or not wheel.is_file():
                 continue
+            if wheel_metadata(wheel)[0] in retired:
+                continue
             shutil.copy2(wheel, staging / wheel.name)
+        if source == output and (source / "README.md").is_file() and not (source / "README.md").is_symlink():
+            shutil.copy2(source / "README.md", staging / "README.md")
         manifest = build_manifest(staging)
         write_manifest(staging, manifest)
         write_resolved_lock(staging, manifest, contract)

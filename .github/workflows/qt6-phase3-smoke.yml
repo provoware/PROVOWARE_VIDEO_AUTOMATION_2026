@@ -41,6 +41,8 @@ on:
       - "src/videobatch_fast/runner_process.py"
       - "src/videobatch_fast/command_builder.py"
       - "src/videobatch_fast/probe.py"
+      - "src/videobatch_fast/screenshot_capture.py"
+      - "tests/test_visual_and_plugin_signing_2_5.py"
       - "src/videobatch_fast/startup_handshake.py"
       - "src/videobatch_fast/instance_lock.py"
       - "src/videobatch_fast/assurance.py"
@@ -103,7 +105,7 @@ jobs:
       - name: Install only fast test tools
         run: |
           set -Eeuo pipefail
-          python -m pip install ruff==0.16.1 pytest==8.4.2 Pillow==12.3.0 cryptography==50.0.0
+          python -m pip install ruff==0.16.1 pytest==8.4.2 cryptography==50.0.0
 
       - name: Compile and lint changed architecture
         run: |
@@ -147,13 +149,15 @@ jobs:
           python-version: "3.12"
 
       - name: Install lightweight core dependencies
-        run: python -m pip install pytest==8.4.2 Pillow==12.3.0 cryptography==50.0.0
+        run: python -m pip install pytest==8.4.2 cryptography==50.0.0
 
       - name: Run supported non-GUI core regression
         run: |
           set -Eeuo pipefail
           python -m pytest -q \
             tests/test_core.py \
+            tests/test_exif_metadata.py \
+            tests/test_quality_toolchain_resolved_lock_2_8_3.py \
             tests/test_display_formatting.py \
             tests/test_app_events.py \
             tests/test_runner_app_events.py \
@@ -304,6 +308,7 @@ jobs:
             kdialog \
             qdbus-qt6 \
             weston \
+            xvfb xauth python3-tk libxcomposite1 \
             wl-clipboard \
             xdg-desktop-portal \
             xdg-desktop-portal-kde \
@@ -352,6 +357,25 @@ jobs:
             tests/test_qt_phase3_contract.py \
             tests/test_qt_runtime_toolchain_contract.py \
             tests/test_tk_free_core_contract.py
+
+      - name: Verify native Qt capture without Pillow
+        timeout-minutes: 3
+        run: python -m pytest -q tests/test_visual_and_plugin_signing_2_5.py -k "screenshot_native_wayland"
+
+      - name: Verify owned Tk image capture and XComposite cleanup on real X11
+        timeout-minutes: 3
+        run: |
+          set -Eeuo pipefail
+          python -c 'import tkinter'
+          xvfb-run -a -s '-screen 0 1024x768x24 +extension Composite' \
+            python -m pytest -q tests/test_visual_and_plugin_signing_2_5.py tests/test_qt_preview_decoder.py \
+            -k 'screenshot_real_tk_xwayland or xcomposite or screenshot_rejects or real_tk_selection_preview'
+
+      - name: Verify frozen legacy visual metrics and Qt decoder without Pillow
+        timeout-minutes: 8
+        run: |
+          python -m pytest -q tests/test_visual_and_plugin_signing_2_5.py tests/test_qt_preview_decoder.py \
+            -k 'not screenshot and not xcomposite and not real_tk_selection_preview'
 
       - name: Verify persistent results, theme roles and shared size controls
         timeout-minutes: 3

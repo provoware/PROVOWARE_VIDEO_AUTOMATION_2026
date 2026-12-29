@@ -251,6 +251,9 @@
     "src/provoware_grid/README.md": {
       "category": "technical"
     },
+    "tests/fixtures/legacy_visual_oracle/README.md": {
+      "category": "technical"
+    },
     "toolchain_wheelhouse/README.md": {
       "category": "technical"
     },

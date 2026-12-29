@@ -152,7 +152,15 @@ def test_probe_boundary_is_read_only_bounded_and_not_a_render_engine() -> None:
     names = [_call_name(node) for node in calls]
     run_calls = [node for node in calls if _call_name(node) == "subprocess.run"]
 
-    assert len(run_calls) == 3  # ffprobe, version, and bounded read-only audio peak
+    assert len(run_calls) == 2  # version and bounded read-only audio peak
+    bounded_calls = [node for node in calls if _call_name(node) == "run_bounded"]
+    assert len(bounded_calls) == 1  # ffprobe uses the resource-limited worker
+    assert "from .bounded_process import run_bounded" in source
+    assert {kw.arg: ast.literal_eval(kw.value) for kw in bounded_calls[0].keywords} == {
+        "timeout": 20, "cpu": 15,
+    }
+    assert '"-protocol_whitelist", "file"' in source
+    assert '"-max_pixels", "24000000"' in source
     assert "subprocess.Popen" not in names
     assert "QProcess" not in names
     assert "build_command" not in source
@@ -167,7 +175,7 @@ def test_probe_boundary_is_read_only_bounded_and_not_a_render_engine() -> None:
         assert isinstance(timeout, ast.Constant)
         assert isinstance(timeout.value, int)
         timeouts.add(timeout.value)
-    assert timeouts == {5, 12, 20}
+    assert timeouts == {5, 12}
     assert "\"-f\", \"null\", \"-\"" in source or "\"null\", \"-\"" in source
 
     forbidden_exact_writes = {"atomic_write_json", "os.replace"}

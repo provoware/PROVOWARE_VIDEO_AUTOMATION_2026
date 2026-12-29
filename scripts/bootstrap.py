@@ -468,7 +468,6 @@ def system_runtime_fallback(sink: EventSink) -> Path | None:
     """Use the system interpreter only as a verified, degraded last-known-safe path."""
     code = (
         "import cryptography,cffi,pycparser; "
-        "from PIL import Image; "
         "from PySide6 import QtCore,QtGui,QtWidgets; "
         "assert QtCore.qVersion(); "
         "print('SYSTEM_RUNTIME_FALLBACK_OK')"
@@ -485,7 +484,6 @@ def _portable_runtime(sink: EventSink) -> Path | None:
         return None
     code = (
         "import cryptography,cffi,pycparser; "
-        "from PIL import Image; "
         "from PySide6 import QtCore,QtGui,QtWidgets; "
         "assert QtCore.qVersion(); "
         "print('PORTABLE_RUNTIME_VERIFIED')"
