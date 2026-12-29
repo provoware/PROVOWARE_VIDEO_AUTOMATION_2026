@@ -414,3 +414,132 @@ def test_preview_performance_matrix(tmp_path, monkeypatch):
                                for k,v in samples.items()},
             "validation_cache": str(service._validated_png.cache_info()),
         }))
+
+
+def test_cross_process_cache_regeneration(tmp_path, monkeypatch):
+    import os
+    import subprocess
+    import sys
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    if not ffmpeg_path() or not ffprobe_path():
+        pytest.skip("real FFmpeg required")
+    source = tmp_path / "source.png"
+    image = QImage(640, 480, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(source))
+    original = source.read_bytes()
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    target = service.build_preview(source, width=320)
+    target.write_bytes(b"x"*512)
+    counter = tmp_path / "generations"
+    worker = """
+import sys, os
+from pathlib import Path
+from videobatch_fast import preview_service as s
+source, cache, counter = map(Path, sys.argv[1:])
+s.preview_cache_directory = lambda: cache
+real = s.run_bounded
+def counted(*a, **kw):
+    with counter.open('a') as stream:
+        stream.write('generation\\n')
+    return real(*a, **kw)
+s.run_bounded = counted
+print(s.build_preview(source, width=320))
+"""
+    processes = []
+    try:
+        for _ in range(3):
+            processes.append(subprocess.Popen(
+                [sys.executable, "-c", worker, str(source), str(cache), str(counter)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}))
+        for process in processes:
+            out, err = process.communicate(timeout=60)
+            assert process.returncode == 0, err
+            assert out.strip() == str(target)
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+            process.communicate()
+    assert counter.read_text().splitlines() == ["generation"]
+    assert not QImage(str(target)).isNull()
+    assert source.read_bytes() == original
+    assert not list(cache.glob("*.partial"))
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_validation_identity_tampering(tmp_path, replace):
+    import os
+    from videobatch_fast import preview_service as service
+    target = tmp_path / "cached.png"
+    image = QImage(320, 240, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(target))
+    assert service._valid_preview_png(target)
+    stat = target.stat()
+    damaged = target.with_suffix(".bad") if replace else target
+    damaged.write_bytes(b"x" * stat.st_size)
+    os.utime(damaged, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    if replace:
+        os.replace(damaged, target)
+    assert target.stat().st_size == stat.st_size
+    assert target.stat().st_mtime_ns == stat.st_mtime_ns
+    assert not service._valid_preview_png(target)
+
+
+@pytest.mark.parametrize("format", ["JPEG", "PNG"])
+def test_isolated_qt_pillow_benchmark(tmp_path, format):
+    import json
+    import os
+    import random
+    import subprocess
+    import sys
+    from PIL import Image
+    rng = random.Random(345)
+    width, height = 1920, 1080
+    data = bytearray(width * height * 3)
+    for y in range(height):
+        for x in range(width):
+            i = (y*width+x)*3
+            noise = rng.randrange(32)
+            data[i:i+3] = bytes(((x//8+noise)%256, (y//5+noise)%256,
+                                 ((x^y)//4+noise)%256))
+    source = tmp_path / ("detail.jpg" if format == "JPEG" else "detail.png")
+    Image.frombytes("RGB", (width,height), bytes(data)).save(source)
+    worker = """
+import json, resource, sys, time
+from pathlib import Path
+from videobatch_fast import preview_service as s
+mode, source = sys.argv[1:]
+if mode == 'qt':
+    from PySide6.QtGui import QImageReader
+    decode = s.load_qt_preview_bitmap
+else:
+    decode = s.load_preview_bitmap
+def rss():
+    with open('/proc/self/status') as stream:
+        return int(next(line for line in stream if line.startswith('VmRSS:')).split()[1])
+baseline = rss()
+start = time.perf_counter()
+cpu = time.process_time()
+image = decode(Path(source), max_width=320, max_height=240)
+elapsed = (time.perf_counter()-start)*1000
+cpu_ms = (time.process_time()-cpu)*1000
+size = [image.width(), image.height()] if mode == 'qt' else list(image.size)
+print(json.dumps(dict(mode=mode, size=size, wall_ms=elapsed, cpu_ms=cpu_ms,
+    baseline_rss_kib=baseline, peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+    final_rss_kib=rss())))
+"""
+    samples = []
+    for mode in ("qt", "pillow") * 3:
+        result = subprocess.run([sys.executable, "-c", worker, mode, str(source)],
+            capture_output=True, text=True, check=True, timeout=30,
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        sample = json.loads(result.stdout)
+        assert sample["size"] == [320,180]
+        samples.append(sample)
+    print("DECODER_COMPARISON", json.dumps({"format":format,"samples":samples}))
