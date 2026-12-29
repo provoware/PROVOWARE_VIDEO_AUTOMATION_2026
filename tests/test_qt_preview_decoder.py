@@ -99,3 +99,28 @@ print(json.dumps({"baseline_peak_kib": before, "peak_kib": after, "width": image
     print("QT_DECODER_RSS", facts)
     assert (facts["width"], facts["height"]) == (128, 96)
     assert facts["peak_kib"] < 512 * 1024
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_slideshow_thumbnail_rendering(tmp_path, monkeypatch, valid):
+    import base64
+    from types import SimpleNamespace
+    from videobatch_fast import slideshow_editor as editor
+
+    path = tmp_path / "source.png"
+    if valid:
+        source = QImage(252, 84, QImage.Format.Format_RGB32)
+        source.fill(0xff123456)
+        assert source.save(str(path))
+    else:
+        path.write_bytes(b"invalid")
+    monkeypatch.setattr(editor, "PhotoImage", lambda **kwargs: kwargs)
+    result = editor.ThumbnailOrderStrip._thumbnail(SimpleNamespace(canvas=None), path)
+    image = QImage.fromData(base64.b64decode(result["data"]), "PNG")
+    assert (image.width(), image.height()) == (126, 84)
+    assert image.pixelColor(0, 0).name() == ("#09131d" if valid else "#28131f")
+    if valid:
+        assert image.pixelColor(63, 42).name() == "#123456"
+        assert image.pixelColor(63, 5).name() == "#09131d"
+    else:
+        assert image.pixelColor(12, 12).name() == "#ff5c7c"
