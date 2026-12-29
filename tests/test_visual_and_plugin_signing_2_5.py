@@ -267,3 +267,54 @@ assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
                     expected = image.convert("L").resize((9,8),Image.Resampling.LANCZOS).tobytes()
                     actual = _legacy_hash_pixels(QImage(str(path)),9,8)
                     self.assertEqual(actual,expected)
+
+
+    def test_hash_cache_content_identity(self):
+        from PySide6.QtGui import QImage
+        from videobatch_fast import visual_regression as visual
+        from PIL import ImageOps
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"source.png"
+            original = Image.new("RGB",(101,79))
+            original.putdata([(x*2,x*2,x*2) for y in range(79) for x in range(101)])
+            original.save(path)
+            visual._HASH_CACHE.clear()
+            with patch.object(visual,"_hash_pixels_rgb",wraps=visual._hash_pixels_rgb) as compute:
+                first = visual._dhash(QImage(str(path)))
+                self.assertEqual(visual._dhash(QImage(str(path))),first)
+                self.assertEqual(compute.call_count,1)
+                ImageOps.mirror(original).save(path)
+                self.assertNotEqual(visual._dhash(QImage(str(path))),first)
+                self.assertEqual(compute.call_count,2)
+
+    def test_hash_integer_dot_fallback(self):
+        from videobatch_fast import visual_regression as visual
+        values = bytes([0,17,255,128])
+        coeff = (-123456,789012,-345678,987654)
+        expected = sum(a*b for a,b in zip(values,coeff))
+        self.assertEqual(visual._dot(values,coeff),expected)
+        with patch.object(visual.math,"sumprod",None,create=True):
+            self.assertEqual(visual._dot(values,coeff),expected)
+
+    def test_hash_performance_isolated(self):
+        import statistics
+        import time
+        from PySide6.QtGui import QImage
+        from videobatch_fast import visual_regression as visual
+        path = PROJECT_ROOT/"tests"/"baselines"/"dashboard_1920x1080_100.png"
+        image = QImage(str(path))
+        self.assertFalse(image.isNull())
+        cold, warm = [], []
+        for _ in range(3):
+            visual._HASH_CACHE.clear()
+            start = time.perf_counter()
+            expected = visual._dhash(image)
+            cold.append((time.perf_counter()-start)*1000)
+            for _ in range(5):
+                start = time.perf_counter()
+                self.assertEqual(visual._dhash(image),expected)
+                warm.append((time.perf_counter()-start)*1000)
+        print("DHASH_PERF",json.dumps({"cold_ms":cold,"warm_ms":warm,
+            "cold_median_ms":statistics.median(cold),
+            "warm_median_ms":statistics.median(warm)}))
+        self.assertEqual(len(visual._HASH_CACHE),1)
