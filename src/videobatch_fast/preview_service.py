@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 from PIL import Image, UnidentifiedImageError
 
 from .paths import cache_dir
-from .probe import ffmpeg_path, probe_media
+from .probe import classify_extension, ffmpeg_path, probe_media
 
 
 class PreviewError(RuntimeError):
@@ -297,6 +297,17 @@ def build_preview(source: Path, width: int = 1280) -> Path:
     source = Path(source)
     if not source.is_file():
         raise PreviewError("Quelldatei ist nicht erreichbar.")
+    if classify_extension(source) == "image" and source.stat().st_size > MAX_PREVIEW_FILE_BYTES:
+        raise PreviewLimitError("Bilddatei überschreitet die sichere Dateigröße.")
+    info = probe_media(source)
+    if info.kind not in {"image", "video"}:
+        raise PreviewError("Für diesen Dateityp ist keine Bildvorschau verfügbar.")
+    if not info.width or not info.height or info.width <= 0 or info.height <= 0:
+        raise PreviewLimitError("Quelldimensionen sind nicht sicher bestimmbar.")
+    if info.width * info.height > MAX_PREVIEW_PIXELS:
+        raise PreviewLimitError("Quelle überschreitet die sichere Pixelgrenze.")
+    if info.kind == "image" and source.stat().st_size > MAX_PREVIEW_FILE_BYTES:
+        raise PreviewLimitError("Bilddatei überschreitet die sichere Dateigröße.")
     binary = ffmpeg_path()
     if not binary:
         raise PreviewError("FFmpeg fehlt.")
@@ -308,20 +319,18 @@ def build_preview(source: Path, width: int = 1280) -> Path:
         if _use_cache_hit(target):
             return target
 
-        info = probe_media(source)
-        if info.kind not in {"image", "video"}:
-            raise PreviewError("Für diesen Dateityp ist keine Bildvorschau verfügbar.")
-
         temporary = target.with_name(
             f".{target.name}.{os.getpid()}{PREVIEW_CACHE_TEMP_SUFFIX}"
         )
         temporary.unlink(missing_ok=True)
-        command = [binary, "-v", "error", "-y"]
+        command = [binary, "-nostdin", "-v", "error", "-y", "-max_alloc", str(256 * 1024 * 1024), "-filter_threads", "1", "-threads", "1", "-protocol_whitelist", "file"]
         if info.kind == "video":
             command += ["-ss", "0.5"]
         command += [
             "-i",
             str(source),
+            "-map",
+            "0:v:0",
             "-frames:v",
             "1",
             "-vf",
@@ -333,6 +342,8 @@ def build_preview(source: Path, width: int = 1280) -> Path:
             "image2",
             "-c:v",
             "png",
+            "-threads",
+            "1",
             str(temporary),
         ]
         try:
