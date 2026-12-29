@@ -391,3 +391,34 @@ def load_preview_bitmap(
             return image.copy()
     except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
         raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.") from exc
+
+
+def load_qt_preview_bitmap(
+    preview_path: Path,
+    *,
+    max_width: int,
+    max_height: int,
+):
+    """Decode a bounded preview for the native Qt frontend without Pillow."""
+    from PySide6.QtCore import QSize, Qt
+    from PySide6.QtGui import QImageReader
+
+    path = Path(preview_path)
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        raise PreviewError("Vorschaudatei ist nicht mehr erreichbar.") from exc
+    if not path.is_file() or size <= 0 or size > MAX_PREVIEW_FILE_BYTES:
+        raise PreviewError("Vorschaudatei besitzt eine unzulässige Größe.")
+    reader = QImageReader(str(path))
+    dimensions = reader.size()
+    width, height = dimensions.width(), dimensions.height()
+    if width <= 0 or height <= 0 or width * height > MAX_PREVIEW_PIXELS:
+        raise PreviewError("Vorschaubild überschreitet die sichere Pixelgrenze.")
+    bounds = QSize(max(64, int(max_width)), max(64, int(max_height)))
+    if width > bounds.width() or height > bounds.height():
+        reader.setScaledSize(dimensions.scaled(bounds, Qt.AspectRatioMode.KeepAspectRatio))
+    image = reader.read()
+    if image.isNull():
+        raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.")
+    return image
