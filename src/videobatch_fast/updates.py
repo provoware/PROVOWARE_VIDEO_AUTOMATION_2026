@@ -309,8 +309,13 @@ def recover_interrupted_update(install_root: Path, *, failed_start: bool = False
     Liefert True, wenn der bisherige bestätigte Programmordner wieder
     aktiviert wurde. Fehlen eindeutige Belege, wird nicht blind umbenannt.
     """
-    install_root = Path(install_root).resolve()
+    install_root = Path(install_root)
+    if install_root.is_symlink():
+        raise OSError("Programmstartordner ist ein symbolischer Link.")
+    install_root = install_root.resolve()
     journal = _pending_update_path(install_root)
+    if journal.is_symlink():
+        raise OSError("Update-Journal ist ein symbolischer Link.")
     if not journal.exists():
         return False
     if journal.is_symlink() or not journal.is_file():
@@ -378,8 +383,13 @@ def finish_local_update_first_start(install_root: Path, *, normal_ui_ready: bool
     'restored': Start gescheitert; alte Version ist wieder aktiv.
     'none': kein entsprechendes neues Update wartet auf die Bestätigung.
     """
-    install_root = Path(install_root).resolve()
+    install_root = Path(install_root)
+    if install_root.is_symlink():
+        raise OSError("Programmstartordner ist ein symbolischer Link.")
+    install_root = install_root.resolve()
     journal = _pending_update_path(install_root)
+    if journal.is_symlink():
+        raise OSError("Update-Journal ist ein symbolischer Link.")
     if not journal.exists():
         return "none"
     if journal.is_symlink() or not journal.is_file():
