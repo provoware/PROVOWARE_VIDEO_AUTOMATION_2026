@@ -1088,3 +1088,63 @@ def test_rollback_retries_work_directory_sync_before_removing_journal(tmp_path: 
     assert (work, True) in seen
     assert seen[-1] == (tmp_path, False)
     assert not journal.exists()
+
+
+@pytest.mark.parametrize("boundary", ["before_journal", "after_journal", "after_exchange", "after_backup", "before_confirmation", "journal_enospc"])
+def test_update_process_boundary_preserves_user_data(tmp_path: Path, boundary: str) -> None:
+    """Exercise real child-process death, not exception unwinding."""
+    import signal
+    install, package = UpdateIntegrityTests()._working_update(tmp_path)
+    old_inode = install.stat().st_ino
+    protected = [tmp_path / "original.mp4", tmp_path / "project.json",
+                 tmp_path / "install.backup_existing" / "version.txt"]
+    for path in protected:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"untouched:" + path.name.encode())
+    before = [(p.read_bytes(), p.stat().st_ino) for p in protected]
+    worker = """
+import errno, os, signal, sys
+from pathlib import Path
+from unittest.mock import patch
+import videobatch_fast.updates as u
+package, install = map(Path, sys.argv[1:3])
+boundary = sys.argv[3]
+write, exchange, replace = u._write_report, u._atomic_exchange_dirs, os.replace
+def die():
+    os.kill(os.getpid(), signal.SIGKILL)
+def report(path, payload):
+    if path == u._pending_update_path(install):
+        if boundary == 'journal_enospc':
+            raise OSError(errno.ENOSPC, 'injected full disk')
+        if boundary == 'before_journal':
+            die()
+        write(path, payload)
+        if boundary == 'after_journal' or (boundary == 'before_confirmation' and payload.get('phase') == 'awaiting_first_start'):
+            die()
+    else:
+        write(path, payload)
+def swap(a, b):
+    exchange(a, b)
+    if boundary == 'after_exchange':
+        die()
+def rename(a, b, *args, **kwargs):
+    replace(a, b, *args, **kwargs)
+    if boundary == 'after_backup' and Path(a).name == 'candidate' and Path(b).name.startswith('install.backup_'):
+        die()
+with patch.object(u, '_write_report', report), patch.object(u, '_atomic_exchange_dirs', swap), patch.object(os, 'replace', rename), patch('videobatch_fast.paths.state_dir', return_value=install.parent / 'state'):
+    result = u.apply_update_package(package, install, '2.8.1-rc1', timeout=20)
+    sys.exit(0 if not result.success and boundary == 'journal_enospc' else 99)
+"""
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    result = subprocess.run([sys.executable, "-c", worker, str(package), str(install), boundary],
+                            env=env, timeout=30, capture_output=True, text=True)
+    assert result.returncode == (0 if boundary == "journal_enospc" else -signal.SIGKILL), result.stderr
+    assert install.is_dir()
+    if boundary == "before_confirmation":
+        assert finish_local_update_first_start(install, normal_ui_ready=False) == "restored"
+    else:
+        recover_interrupted_update(install)
+    assert install.stat().st_ino == old_inode
+    assert (install / "version.txt").read_bytes() == b"old"
+    assert not (tmp_path / ".install.update_pending.json").exists()
+    assert [(p.read_bytes(), p.stat().st_ino) for p in protected] == before
