@@ -1,7 +1,7 @@
 {
   "directories": [
     {
-      "file_count_recursive": 678,
+      "file_count_recursive": 684,
       "path": "."
     },
     {
@@ -157,7 +157,7 @@
       "path": "scripts/release"
     },
     {
-      "file_count_recursive": 164,
+      "file_count_recursive": 167,
       "path": "src"
     },
     {
@@ -165,11 +165,11 @@
       "path": "src/provoware_grid"
     },
     {
-      "file_count_recursive": 159,
+      "file_count_recursive": 162,
       "path": "src/videobatch_fast"
     },
     {
-      "file_count_recursive": 157,
+      "file_count_recursive": 160,
       "path": "tests"
     },
     {
@@ -189,7 +189,7 @@
       "path": "visual_inspection"
     }
   ],
-  "file_count": 678,
+  "file_count": 684,
   "files": [
     {
       "blob_sha1": "2d03e169a3b5388838745e9ae92de4d88b340b72",
@@ -276,7 +276,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "ad9896c763e1c7fd730a88239bdcbf447a7764d0",
+      "blob_sha1": "dedb2a2194b3c4bbfa78d69afed414cff2f16e5c",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -325,14 +325,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "954aaff4d82c4d64e6e0c6212a7f9f8861c7ff9c",
+      "blob_sha1": "a4734499ebc39de23a47a7029d98648aee89d867",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "afbdcdd6b2e094ccc4d4c4bb61cd53635448a41c",
+      "blob_sha1": "bfeaa814fa9c8c403138dc85558631714fb80a0d",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "e94197c6f0d26f545c4303209f10a38430ddd6d1",
+      "blob_sha1": "4f5f6a1869ef51dec934182f8616e72cf8956d84",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -2117,7 +2117,7 @@
       "path": "scripts/build_wayland_preview_zip.py"
     },
     {
-      "blob_sha1": "0ea62e9642fd99e2348aee15ef160f7ddbed093c",
+      "blob_sha1": "3de527dce2b550d470a55487a4d4afe43a412593",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2320,7 +2320,7 @@
       "path": "scripts/kubuntu_matrix_smoke.sh"
     },
     {
-      "blob_sha1": "c4a0a65784cb6c886018ea59605336b3fa9a54dd",
+      "blob_sha1": "29de04dc8d84d44342cae4b8552dbcfc5adcb507",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2376,7 +2376,7 @@
       "path": "scripts/promote_stable_workspace.py"
     },
     {
-      "blob_sha1": "ab48aca327963b3a53a262fada3e605f6171eb5d",
+      "blob_sha1": "ce55e7cb3e43f91ef91949881287dd0882b290c4",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2775,6 +2775,13 @@
       "path": "src/videobatch_fast/automated_desktop_approval.py"
     },
     {
+      "blob_sha1": "3a4b0d76803b882586b158d7a5c219d52875d80f",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/bounded_process.py"
+    },
+    {
       "blob_sha1": "8c380d6ec67e29634b71e8aded8d6c779f8329d4",
       "category": "application",
       "lifecycle": "active",
@@ -2962,6 +2969,13 @@
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/event_registry.py"
+    },
+    {
+      "blob_sha1": "60bf92a0c8560691b67ddb68416376ca8409db98",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/exif_metadata.py"
     },
     {
       "blob_sha1": "1eee0d1287d0851dd3ab144c759ee7574b16f6cd",
@@ -3237,14 +3251,14 @@
       "path": "src/videobatch_fast/preparation_assistant.py"
     },
     {
-      "blob_sha1": "65f8f72c0aecc32dc5a5f0b701af0911eb9efbe9",
+      "blob_sha1": "8e68d42cee988a915766ad61dc212d876d27447f",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/preview_service.py"
     },
     {
-      "blob_sha1": "be24f5d028d9b7c7dda75390c36757dadceff841",
+      "blob_sha1": "59d1c41d99bbc930052f420df457669df012b075",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3412,7 +3426,7 @@
       "path": "src/videobatch_fast/qt_theme.py"
     },
     {
-      "blob_sha1": "1d63336aa5c8e589bb54e21f1bf6cd52fc1ff961",
+      "blob_sha1": "8686d5e3a5a9962dee7e4071e78cd7a22e3edfa1",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3538,6 +3552,13 @@
       "path": "src/videobatch_fast/sandbox_seccomp.py"
     },
     {
+      "blob_sha1": "88c65ad19356d8efbeda096f86b7ca2a763db342",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/screenshot_capture.py"
+    },
+    {
       "blob_sha1": "cad7cbd115f7020d6b6565c25c1b596ce5e9b401",
       "category": "application",
       "lifecycle": "active",
@@ -3566,14 +3587,14 @@
       "path": "src/videobatch_fast/slideshow.py"
     },
     {
-      "blob_sha1": "95d1eb21a735c2aa06d507cc1f5440d759864b98",
+      "blob_sha1": "74584ff46cda2c88e2585bf102056c6ca5b52d34",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/slideshow_editor.py"
     },
     {
-      "blob_sha1": "1aa7933331b947204a37a6ee156ffcf296fe4e9b",
+      "blob_sha1": "32da58ec1cdf2138801509e9363b63c2be7af08a",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3699,7 +3720,7 @@
       "path": "src/videobatch_fast/ui_resolution_mixin.py"
     },
     {
-      "blob_sha1": "32a46224b8764a065962137fd9e329c6ff4ea8cc",
+      "blob_sha1": "78f851042b13ca3fc28919d0a00319781b96855e",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3783,7 +3804,7 @@
       "path": "src/videobatch_fast/visual_inspection.py"
     },
     {
-      "blob_sha1": "f0b0bb6270bb503ea6a0ec24a3281ff000083e60",
+      "blob_sha1": "0d3bd1dd84904253cd91a372a5fe2111f78f67d9",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -4084,6 +4105,13 @@
       "path": "tests/test_autonomous_reliability_rc25.py"
     },
     {
+      "blob_sha1": "8b8c2bbf81cdf2477b8bcbf2af986fdc2f7d26c9",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/test_bounded_process.py"
+    },
+    {
       "blob_sha1": "e7005adf4ea41d6044452cc32a8e365e470f4511",
       "category": "tests",
       "lifecycle": "development",
@@ -4210,6 +4238,13 @@
       "path": "tests/test_event_registry.py"
     },
     {
+      "blob_sha1": "01cab8a65f6874287e7c083781fd6b8c0a498522",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/test_exif_metadata.py"
+    },
+    {
       "blob_sha1": "7fed9a1c4796d490f89ef217ca0ab3bc34ad42b2",
       "category": "tests",
       "lifecycle": "development",
@@ -4217,7 +4252,7 @@
       "path": "tests/test_failure_intelligence.py"
     },
     {
-      "blob_sha1": "7d5625a3c9f503e11c718f89e66ee2309c745d00",
+      "blob_sha1": "d3ab2e6ffee2acb49743595245ab8fa5ecb00c3e",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4481,6 +4516,13 @@
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/test_qt_phase3_contract.py"
+    },
+    {
+      "blob_sha1": "9646182a241597cbe884c9363f3a28f6dd5db148",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/test_qt_preview_decoder.py"
     },
     {
       "blob_sha1": "eb21135100a072e2a82993b77a37c61ca93d7354",
@@ -4896,7 +4938,7 @@
       "path": "tests/test_version_contract_2_8_3_rc7.py"
     },
     {
-      "blob_sha1": "7a72390b357eebfe1f589681277f72235ff7bd2d",
+      "blob_sha1": "fd76f76eac5d8e5fb40279eb20f2c12aac1b5233",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

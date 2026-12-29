@@ -6,6 +6,11 @@
 - [x] #338 – Kopierte Kandidatendateien und Verzeichnisse vor dem ersten Journal per fsync sichern. 77 lokale Update-Tests und 18 reguläre PR-Jobs inklusive Wayland bestanden. Squash-Main `0706db908de0e6519d95d31b7f275ae8ea5520e2` ist baumidentisch mit dem geprüften PR-Head `540995d35dc275714e6917708aee896ce387e17f`.
 - [x] #339 – Beide Elternverzeichnisse nach Aktivierung, Ablage der Vorversion und Rücktausch synchronisieren. Bei fehlgeschlagener Synchronisation nach einem Rücktausch bleibt das Journal bis zum erfolgreichen Wiederanlauf erhalten. 105 lokale Update- und Starttests, 336 CI-Kernregressionen sowie 18 reguläre PR-Jobs am unveränderten Head bestanden. Integriert als `80b9660ed4414c86f1784f0d94fd469c201bb36b`, baumidentisch mit dem geprüften PR-Head. Echte Stromabschaltung und der Qt-Erststart eines aktualisierten Pakets bleiben offen.
 
+## P0 · #345 – Pillow-Migration und Screenshot-Vertrag (29.12.2026)
+
+- [ ] XComposite-Aufnahme des gemappten Tk-Clients mit automatischer Redirection, begrenztem Repaint-Handshake, geprüftem Pixelformat und Freigabe von XImage/Pixmap/Redirection/Display. Keine Desktopaufnahme und keine abgesenkten Bildgrenzen. Zwei neue Negativtests für Ressourcenfreigabe; echter Tk-PhotoImage-Farbtest und Wiederholungsaufnahme im bestehenden Wayland-CI-Workflow vorgesehen. Reale KDE/XWayland-Abnahme offen.
+- [ ] Pillow-Abhängigkeit erst nach vollständiger Parität, Metadaten-/Resampling-Regression, Abhängigkeitsprüfung und grüner CI entfernen. Nicht als Stable freigegeben.
+
 ## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
 
 - [x] Statische und isolierte Reproduktion: `--check-only` ist ein interner echter Qt-Lifecycle-Test und bleibt unverändert. Vier neue Shell-Vertragstests zeigten am bisherigen Starter Fehlverhalten bei Hilfe, Diagnose, offenem Update und unbekannten Optionen (4 FAIL / 1 PASS); keine echten Systemänderungen ausgelöst.

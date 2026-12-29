@@ -8,6 +8,8 @@
 
 > 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
 
+> Entwicklungsprüfung #345: Native Qt-Aufnahmen bleiben unverändert; historische Tk-Aufnahmen werden auf XComposite umgestellt. Die vollständige Pillow-Ablösung und KDE/XWayland-Endabnahme sind noch offen.
+
 ### Inhaltsverzeichnis
 
 - [Ebene 1 – Schnellstart zum Kopieren](#schnellstart)

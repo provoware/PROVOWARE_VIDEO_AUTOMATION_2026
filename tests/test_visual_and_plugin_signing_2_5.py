@@ -388,6 +388,40 @@ window.close()
                 capture_output=True,text=True,timeout=60)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
+    def test_xcomposite_cleanup_on_read_failure(self):
+        import ctypes as c
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from videobatch_fast import screenshot_capture as capture
+        x11, composite = Mock(), Mock()
+        def version(_display, major, minor):
+            c.cast(major, c.POINTER(c.c_int)).contents.value = 0
+            c.cast(minor, c.POINTER(c.c_int)).contents.value = 4
+            return 1
+        composite.XCompositeQueryVersion.side_effect = version
+        composite.XCompositeNameWindowPixmap.return_value = 23
+        attributes = SimpleNamespace(visual=SimpleNamespace(contents=object()))
+        with patch.object(capture, "_window_attributes", return_value=attributes), \
+                patch.object(capture, "_await_tk_repaint"), \
+                patch.object(capture, "_pixmap_image", side_effect=RuntimeError("read failed")):
+            with self.assertRaisesRegex(RuntimeError, "read failed"):
+                capture._capture_composite(x11, composite, 1, 2, 320, 180, Path("unused"), [])
+        x11.XFreePixmap.assert_called_once_with(1, 23)
+        composite.XCompositeUnredirectWindow.assert_called_once_with(1, 2, 0)
+
+    def test_xcomposite_rejects_bad_pixel_format_and_destroys_image(self):
+        import ctypes as c
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from videobatch_fast import screenshot_capture as capture
+        native = c.pointer(capture._XImage())
+        x11 = Mock()
+        x11.XGetImage.return_value = native
+        visual = SimpleNamespace(red_mask=0xff0000, green_mask=0xff00, blue_mask=0xff)
+        with self.assertRaisesRegex(RuntimeError, "Pixelformat"):
+            capture._pixmap_image(x11, 1, 2, 320, 180, visual)
+        x11.XDestroyImage.assert_called_once_with(native)
+
     def test_screenshot_real_tk_xwayland(self):
         import os
         import subprocess
@@ -408,8 +442,11 @@ from videobatch_fast.screenshot_capture import capture_tk_window
 root=tk.Tk()
 try:
     root.geometry('320x180+10+10')
-    tk.Frame(root,bg='#ff0000',width=160).pack(side='left',fill='both',expand=True)
-    tk.Frame(root,bg='#0000ff',width=160).pack(side='left',fill='both',expand=True)
+    photo = tk.PhotoImage(width=320,height=180)
+    photo.put('#ff0000',to=(0,0,160,180))
+    photo.put('#0000ff',to=(160,0,320,180))
+    label = tk.Label(root,image=photo,borderwidth=0,highlightthickness=0)
+    label.pack(fill='both',expand=True)
     root.update()
     time.sleep(.2)
     root.update()
@@ -419,6 +456,22 @@ try:
     assert (image.width(),image.height())==(root.winfo_width(),root.winfo_height())
     assert image.pixelColor(80,90).red()>240
     assert image.pixelColor(240,90).blue()>240
+    photo.put('#00ff00',to=(0,0,160,180))
+    root.update()
+    capture_tk_window(root,target)
+    image=QImage(str(target))
+    assert image.pixelColor(80,90).green()>240
+    assert image.pixelColor(240,90).blue()>240
+    original=target.read_bytes()
+    root.withdraw()
+    root.update()
+    try:
+        capture_tk_window(root,target)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Hidden Tk window accepted')
+    assert target.read_bytes()==original
     assert not any(k=='PIL' or k.startswith('PIL.') for k in sys.modules)
 finally:
     root.destroy()
