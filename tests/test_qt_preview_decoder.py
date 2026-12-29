@@ -140,3 +140,41 @@ def test_thumbnail_resource_rejection_no_ffmpeg(tmp_path, monkeypatch, limit):
     monkeypatch.setattr(qt_thumbnail_cache, "build_preview", forbidden)
     assert qt_thumbnail_cache.load_thumbnail(path).isNull()
     assert not (tmp_path / "cache.png").exists()
+
+
+@pytest.mark.parametrize("reject", ["unknown", "pixels", "bytes"])
+def test_central_preview_rejects_before_ffmpeg(tmp_path, monkeypatch, reject):
+    from types import SimpleNamespace
+    from videobatch_fast import preview_service as service
+    path = tmp_path / "source.png"
+    path.write_bytes(b"image")
+    monkeypatch.setattr(service, "probe_media", lambda _: SimpleNamespace(
+        kind="image", width=None if reject == "unknown" else 10000, height=10000))
+    if reject == "bytes":
+        monkeypatch.setattr(service, "MAX_PREVIEW_FILE_BYTES", 1)
+    def forbidden(*args, **kwargs):
+        pytest.fail("FFmpeg must not start for rejected input")
+    monkeypatch.setattr(service, "ffmpeg_path", forbidden)
+    with pytest.raises(service.PreviewLimitError):
+        service.build_preview(path)
+
+
+def test_real_ffmpeg_central_preview(tmp_path, monkeypatch):
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    if not ffmpeg_path() or not ffprobe_path():
+        pytest.skip("real FFmpeg and ffprobe required")
+    path = tmp_path / "source.png"
+    image = QImage(640, 480, QImage.Format.Format_RGB32)
+    image.fill(0xff123456)
+    assert image.save(str(path))
+    original = path.read_bytes()
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    result = service.build_preview(path, width=320)
+    decoded = QImage(str(result))
+    assert (decoded.width(), decoded.height()) == (320, 240)
+    assert decoded.pixelColor(10, 10).name() == "#123456"
+    assert path.read_bytes() == original
+    assert service.build_preview(path, width=320) == result
