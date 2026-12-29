@@ -139,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
         return 64
     root = Path(args[0]).absolute()
     try:
+        if root.is_symlink() or not root.is_dir():
+            raise OSError("Programmordner ist kein echtes Verzeichnis")
         _restore(root)
         awaiting = _read(root) is not None
         code = _start(root, args[1:])
