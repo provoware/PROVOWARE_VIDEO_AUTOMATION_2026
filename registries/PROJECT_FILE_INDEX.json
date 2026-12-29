@@ -276,7 +276,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "dedb2a2194b3c4bbfa78d69afed414cff2f16e5c",
+      "blob_sha1": "669b9774427d626124aea12692c50de337cc7976",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -332,7 +332,7 @@
       "path": "README.md"
     },
     {
-      "blob_sha1": "bfeaa814fa9c8c403138dc85558631714fb80a0d",
+      "blob_sha1": "9b6c68735c443f2f38f97c8ed487bdc97dde9025",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +836,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "4f5f6a1869ef51dec934182f8616e72cf8956d84",
+      "blob_sha1": "16b35d8e499efee2db5057c59f5f3c6e1c0fb154",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -4378,7 +4378,7 @@
       "path": "tests/test_persistence_v1_contract.py"
     },
     {
-      "blob_sha1": "01e8260e0cf6b46d84424cd61ba723607638e3f2",
+      "blob_sha1": "8f5b94bfb34304cfdc9edeae486cb6b65391a495",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4518,7 +4518,7 @@
       "path": "tests/test_qt_phase3_contract.py"
     },
     {
-      "blob_sha1": "9646182a241597cbe884c9363f3a28f6dd5db148",
+      "blob_sha1": "432d142ada7b025ffd52b189c3a8326a21848af2",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

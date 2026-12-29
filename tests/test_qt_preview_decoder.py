@@ -620,19 +620,31 @@ def test_real_tk_selection_preview(tmp_path):
     source = tmp_path / "source.png"
     image = QImage(320, 180, QImage.Format.Format_RGB32)
     image.fill(0xff123456)
+    for y in range(image.height()):
+        for x in range(160, image.width()):
+            image.setPixel(x, y, 0xffe02010)
     assert image.save(str(source))
     worker = """
+import importlib.abc
 import tkinter as tk
 import sys
+class RejectPillow(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'PIL' or fullname.startswith('PIL.'):
+            raise ImportError('Pillow blocked')
+sys.meta_path.insert(0, RejectPillow())
 from pathlib import Path
 from types import SimpleNamespace
+from PySide6.QtGui import QImage
+from videobatch_fast.screenshot_capture import capture_tk_window
 from videobatch_fast.ui_selection_preview_mixin import UiSelectionPreviewMixin
 root = tk.Tk()
 try:
-    root.withdraw()
+    root.geometry("320x180+10+10")
     view = UiSelectionPreviewMixin()
     view.root = root
-    view.preview_label = tk.Label(root)
+    view.preview_label = tk.Label(root, borderwidth=0, highlightthickness=0)
+    view.preview_label.pack(fill="both", expand=True)
     view.preview_meta = tk.StringVar(root)
     view.preview_status = tk.StringVar(root)
     view.guidance_text = tk.StringVar(root)
@@ -643,15 +655,22 @@ try:
     path = Path(sys.argv[1])
     view._show_preview(path, path, info=SimpleNamespace(width=320,height=180))
     root.update_idletasks()
+    root.update()
     assert view.preview_photo.width() == 320
     assert view.preview_photo.height() == 180
     assert view.preview_photo.get(100,80) == (18,52,86)
     assert str(view.preview_label.cget('image')) == str(view.preview_photo)
+    target = path.with_name('actual-preview.png')
+    capture_tk_window(root, target)
+    actual = QImage(str(target))
+    assert actual.pixelColor(80, 90).getRgb()[:3] == (18, 52, 86)
+    assert actual.pixelColor(240, 90).getRgb()[:3] == (224, 32, 16)
+    assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
 finally:
     root.destroy()
 """
     result = subprocess.run([sys.executable, "-c", worker, str(source)],
-                            capture_output=True, text=True, timeout=30)
+                            capture_output=True, text=True, timeout=45)
     assert result.returncode == 0, result.stderr
 
 

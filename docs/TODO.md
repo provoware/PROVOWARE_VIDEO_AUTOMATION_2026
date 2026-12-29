@@ -8,8 +8,8 @@
 
 ## P0 · #345 – Pillow-Migration und Screenshot-Vertrag (29.12.2026)
 
-- [ ] XComposite-Aufnahme des gemappten Tk-Clients mit automatischer Redirection, begrenztem Repaint-Handshake, geprüftem Pixelformat und Freigabe von XImage/Pixmap/Redirection/Display. Keine Desktopaufnahme und keine abgesenkten Bildgrenzen. Zwei neue Negativtests für Ressourcenfreigabe; echter Tk-PhotoImage-Farbtest und Wiederholungsaufnahme im bestehenden Wayland-CI-Workflow vorgesehen. Reale KDE/XWayland-Abnahme offen.
-- [ ] Pillow-Abhängigkeit erst nach vollständiger Parität, Metadaten-/Resampling-Regression, Abhängigkeitsprüfung und grüner CI entfernen. Nicht als Stable freigegeben.
+- [ ] XComposite-Aufnahme des gemappten Tk-Clients mit automatischer Redirection, begrenztem Repaint-Handshake, geprüftem Pixelformat und Freigabe von XImage/Pixmap/Redirection/Display. Keine Desktopaufnahme und keine abgesenkten Bildgrenzen. Zwei neue Negativtests für Ressourcenfreigabe; echter Tk-PhotoImage-Farbtest und Wiederholungsaufnahme im bestehenden Wayland-CI-Workflow auf HEAD `5af7765a74ed668be881cd5ff4a3469b393a0706` (Run 52628174577, Job 162860164628, Schritte 11/12) erfolgreich. Zusätzlich wird der produktive Tk-Auswahlvorschau-Pfad per Screenshot geprüft. Reale KDE/XWayland-Abnahme offen.
+- [ ] P0-Audit: CI-Artefakt 18187949392 meldet CVE-2026-137940 für Pillow 13.0.0, ohne Fix-Version. Cache-Paralleltest an begrenzten Prozessvertrag und gültige Probe-Dimensionen angepasst; lokal weiterhin genau ein Aufruf. Pillow-Abhängigkeit erst nach vollständiger Parität, Metadaten-/Resampling-Regression, Abhängigkeitsprüfung und grüner CI entfernen. Nicht als Stable freigegeben.
 
 ## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
 
