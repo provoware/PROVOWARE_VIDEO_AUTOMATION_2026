@@ -316,6 +316,7 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
     from videobatch_fast.qt_phase3 import VideoBatchQtPhase3Window
     from videobatch_fast.qt_theme import APP_STYLE
+    from videobatch_fast.screenshot_capture import capture_qt_widget
 
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("PROVOWARE VideoBatch 2026 · Abnahme")
@@ -347,7 +348,12 @@ def main() -> int:
     for route in ("dashboard", "media", "preview", "project", "diagnostics"):
         window._route_workspace(route); app.processEvents(); time.sleep(.12); app.processEvents()
         target = folder / "screenshots" / f"{route}.png"
-        saved = window.grab().save(str(target), "PNG")
+        try:
+            capture_qt_widget(window, target)
+            saved = True
+        except (OSError, ValueError) as exc:
+            saved = False
+            add(report, "layout", f"Aufnahmefehler {route}", False, str(exc))
         ok = bool(saved and target.is_file() and target.stat().st_size > 8000)
         add(report, "layout", f"Screenshot {route}", ok, f"{target.name} · {target.stat().st_size if target.exists() else 0} Bytes")
         if ok: report["screenshots"].append(str(target))

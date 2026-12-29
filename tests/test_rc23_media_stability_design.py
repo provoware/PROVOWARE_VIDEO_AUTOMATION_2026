@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image
+from image_fixtures import write_solid_png
 
 from videobatch_fast.media_import_dialog import preview_candidate
 from videobatch_fast.theme import best_text_color, contrast_ratio, safe_text_color
@@ -51,7 +51,7 @@ def test_media_dialog_rapid_selection_is_thread_safe_and_icon_view_works(tmp_pat
     from videobatch_fast.theme import apply_theme
 
     for index in range(7):
-        Image.new("RGB", (240 + index, 160), (20 * index, 70, 130)).save(tmp_path / f"image-{index}.png")
+        write_solid_png(tmp_path / f"image-{index}.png", (240 + index, 160), (20 * index, 70, 130))
 
     def fake_preview(path: Path, _width: int) -> Path:
         return path
@@ -143,7 +143,7 @@ def test_virtual_thumbnail_grid_interactions_cover_multiselect_and_navigation(tm
 
     paths = [tmp_path / "folder", tmp_path / "one.png", tmp_path / "two.mp4", tmp_path / "sound.wav"]
     paths[0].mkdir()
-    Image.new("RGB", (32, 24), (80, 20, 160)).save(paths[1])
+    write_solid_png(paths[1], (32, 24), (80, 20, 160))
     paths[2].write_bytes(b"video")
     paths[3].write_bytes(b"audio")
     records = [

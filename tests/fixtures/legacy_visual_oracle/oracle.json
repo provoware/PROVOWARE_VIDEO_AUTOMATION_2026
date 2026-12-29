@@ -1,0 +1,445 @@
+{
+  "luminance": {
+    "101x79": "807977858e7e80817f85817d818c83817f7d827f80858a808180848781807d7f83807c837d7e837e857e7d7a7e83827f857e8a8879837c887f7c7f81827e7e818176837c837c7c7f",
+    "3x5": "9294989fa5a8a7a5a5918e8a84786e6662609f937f623e261e1c1ac0ae916741353f4b52ccbea8886654535658a4a09c9177573e2e245656565757585a5a5b2b2a27293958758894",
+    "41x8": "8f8269707a7a848b7b8aa297b88876557167615f968e805f717f616fa19891665c6ea18e558b678b86ba98937f827c97a3808b85887a7868548b6e8f885f7a83858d6b8b79ab9ab7",
+    "640x360": "8081817f7f817f7f7f7f7e808180807f7f7f80807f7f81807f807f807f81807f7e7f807f7f8181807f807f807f807f7f817f7f807f7f807f7f7e808080808180807f7f7f80808080",
+    "9x53": "7b8786798487947f7c5890978d5d87977a755485969e907f768287a08f967c6d8383857f8683907d8a856e7a87727e7c987e6e8883717b7b7c6d88877a9a7a9d7686827f90677a91",
+    "9x8": "a4c38c642770f6dcbd943f5f4fc3dc6b8f45d63fa73bbf4e9e5833d673a559597d62a7b9ab4656e1298f70cb91bdd93db47e333d944c7976cc667378b39520b29ab51ea97a24c5b8"
+  },
+  "pillow_version": "13.0.0",
+  "scenarios": {
+    "dashboard_1280x720_100": {
+      "baseline_sha256": "2b08fae3383804fe5cc96a6f2bd178833b727346f102c4c5a1bef9cd133370fb",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.0729613034449891,
+          "passed": true,
+          "rgb_sha256": "f2c85472524a6b64e4c4d5753e4ef445c216df466fe4375fd61a86616f8f7e88"
+        },
+        "mirror": {
+          "dhash_distance": 36,
+          "mean": 0.16636520458877996,
+          "passed": false,
+          "rgb_sha256": "423366af8989bd01e3e0ad7ae19359adfad215e06f8812d0b13af8ddeaf0627f"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.027321370620007262,
+          "passed": true,
+          "rgb_sha256": "9611a1b2ca0f12a5873fe4f2e8b835d94cc0ebb5fd40f3697ce62a9bab2f7dd7"
+        }
+      },
+      "plus10_mean": 0.03849574340731663
+    },
+    "dashboard_1366x768_100": {
+      "baseline_sha256": "95a48485f1da8a168690749b66b58afa59158db6fa4811127f2eb33a3109b315",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07283395804026832,
+          "passed": true,
+          "rgb_sha256": "d143ef569b6d153c4071c843b923b811a30c229a89503b997648904a66623abb"
+        },
+        "mirror": {
+          "dhash_distance": 38,
+          "mean": 0.1783304370735605,
+          "passed": false,
+          "rgb_sha256": "393e043f56be32aae19f09d167f69aa591a35b0a09e377a49c8aeb64e1f97ffa"
+        },
+        "resize": {
+          "dhash_distance": 1,
+          "mean": 0.026434847263291195,
+          "passed": true,
+          "rgb_sha256": "0cf6ee8bd86fcbe300a79ec238c44c14be845bbe857eb76cac3685537ecbaf64"
+        }
+      },
+      "plus10_mean": 0.038429134439484265
+    },
+    "dashboard_1920x1080_100": {
+      "baseline_sha256": "f67eb1620fd930c7f8be354da5794e8d1caf9cd547a75694cffc364c771ea494",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07339874828532236,
+          "passed": true,
+          "rgb_sha256": "892c68a2bb14e15b65de7d153dcea252a2d120ce2063a4638b39b10b4b0f0a3e"
+        },
+        "mirror": {
+          "dhash_distance": 44,
+          "mean": 0.14100874863834423,
+          "passed": false,
+          "rgb_sha256": "efd00d009699dca6253c226a94e04e562638e9d207abfee622900d966e77faaa"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.02282172900024207,
+          "passed": true,
+          "rgb_sha256": "402594cc95ae10c28a0fcf95e0a080a08ac50c5ac07220965388c51f4cc9729b"
+        }
+      },
+      "plus10_mean": 0.03868694083857823
+    },
+    "dashboard_1920x1080_140": {
+      "baseline_sha256": "b199b50065b68985b25323ee46a46532db66fd1bf0e439e52713b6cbe0322981",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.0727234187141935,
+          "passed": true,
+          "rgb_sha256": "10c75ea17441bb5f5bcbc27df55e645d5c271e895533ec13b80e2aaa1549dd2d"
+        },
+        "mirror": {
+          "dhash_distance": 42,
+          "mean": 0.1927445382473977,
+          "passed": false,
+          "rgb_sha256": "920d92051ba7825830d876378c58e23800166e9fe5763053fe14ca2064e8a4b1"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.021778253726902286,
+          "passed": true,
+          "rgb_sha256": "a6b87050d47fa5dcbfe1d93fcc5719028c94d1dafa583e84c3af2f660ac9e2ef"
+        }
+      },
+      "plus10_mean": 0.03838046049180989
+    },
+    "dialog_archive_760x600_100": {
+      "baseline_sha256": "9d7a1d64a6f4e361fa4818c1e2ef172856a0a858bf0d8259ef540d6ac7e37e82",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 1,
+          "mean": 0.07389424951267057,
+          "passed": true,
+          "rgb_sha256": "83ba7a22160300d8c029c7713725b85f6eea32750f823ddc8a39b0cab6d34bb8"
+        },
+        "mirror": {
+          "dhash_distance": 24,
+          "mean": 0.05713407866070404,
+          "passed": true,
+          "rgb_sha256": "4a6948482957da1c8e5aa40600a36af11041986736cdcc68b6ff506f975284ed"
+        },
+        "resize": {
+          "dhash_distance": 3,
+          "mean": 0.022700974658869395,
+          "passed": true,
+          "rgb_sha256": "dfa880d8a024b050554a7c93efe3e8efee6944d3b88229bf00ff331344ccd080"
+        }
+      },
+      "plus10_mean": 0.038938722623552344
+    },
+    "dialog_media_import_icons_1220x760_100": {
+      "baseline_sha256": "108b21799f328ac474516d1fbd08a2ab4b9b061ffbfa9ed28510d90275657500",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07250276325658248,
+          "passed": true,
+          "rgb_sha256": "8eadb24b91332381bbcf781c9a4f19238de0e3a55286f7a07c676292deac0a8b"
+        },
+        "mirror": {
+          "dhash_distance": 27,
+          "mean": 0.14200138162829123,
+          "passed": false,
+          "rgb_sha256": "9e2a7ebb9522da74fc5a3df793d17d53d98ec10ebf38c0aede433c4da7681bb6"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.022974569580492536,
+          "passed": true,
+          "rgb_sha256": "4ce2b1564453687f45e8db6b3ee4e45e8f9ef22908f2a52942a039332a6323c2"
+        }
+      },
+      "plus10_mean": 0.03830787048785577
+    },
+    "dialog_plugin_approval_manager_1180x700_100": {
+      "baseline_sha256": "492e6265aa2d1355f80c1c2adc61674a7a2cb4d28f623eb149f98d11e2642a3c",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07431319058696925,
+          "passed": true,
+          "rgb_sha256": "d5f81e1d062ec3296009578fcae3894d630702db429ebdb03bf3bd09ac33db6a"
+        },
+        "mirror": {
+          "dhash_distance": 21,
+          "mean": 0.03939527449397838,
+          "passed": true,
+          "rgb_sha256": "c82436da0c3f62397b90d12340d0790479888faa10845934d6f767561656eb69"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.011692055579293864,
+          "passed": true,
+          "rgb_sha256": "aeb264c0e8fc326f4ef77bf334d34e2ec6546376e8a06cf4efd7373a4e878936"
+        }
+      },
+      "plus10_mean": 0.039150369526341613
+    },
+    "dialog_plugin_permissions_860x740_100": {
+      "baseline_sha256": "2e91e605ead3d2a7a6ebe5dd35464f46d5d7f4fb06139b75398423029eaf54bf",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07325135258377392,
+          "passed": true,
+          "rgb_sha256": "c6a8af6d51b01a12113f064aa4be397df7eb614d9e666e291951bb829ce624fe"
+        },
+        "mirror": {
+          "dhash_distance": 25,
+          "mean": 0.05933832053667895,
+          "passed": false,
+          "rgb_sha256": "d63a6597dbfd893c0031ed0746341a5a985ebf06af758a43b6c30fc08bb161a6"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.024608562050422514,
+          "passed": true,
+          "rgb_sha256": "bcb2b2a3ff2795dd84f0d1cfd288106eb033b433359dc718e57f96551c7706f9"
+        }
+      },
+      "plus10_mean": 0.03861939915291489
+    },
+    "dialog_recovery_780x610_100": {
+      "baseline_sha256": "6ddbd5e8e6bcfe04f84216174746887cea4527b3acbf25522bcd04c186ebf8cd",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 2,
+          "mean": 0.07382596356463281,
+          "passed": true,
+          "rgb_sha256": "fbc7e9f0505be287f4093cf99aa510384f5643f87a4fdddc755f36a847bae2f6"
+        },
+        "mirror": {
+          "dhash_distance": 17,
+          "mean": 0.04704350979567952,
+          "passed": true,
+          "rgb_sha256": "0f30f12ffafd7f7e901ecd529a2c9712c225acdbec41f6ea1b2844705ac868fb"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.023834241332794853,
+          "passed": true,
+          "rgb_sha256": "2a717b91f51f5cf786b192d7ab43284ec2dd985baa06b91d72768b64340dd90d"
+        }
+      },
+      "plus10_mean": 0.03890841980620187
+    },
+    "dialog_solution_actions_760x620_100": {
+      "baseline_sha256": "8caa30759c55395395b9bd2af2b8b87a59e6d5f324ace54d2a1bd66062bc636a",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07351749115039338,
+          "passed": true,
+          "rgb_sha256": "bfd2b66c642641227ff3acbcc3ee4b7096e14f05ced0318a2f1b36fba2be4a70"
+        },
+        "mirror": {
+          "dhash_distance": 40,
+          "mean": 0.08129870612648002,
+          "passed": false,
+          "rgb_sha256": "0cb82d03a45512a48b32849be6987f8a40edf192c17d7950daa13d19cf6b9a41"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.02537122019152879,
+          "passed": true,
+          "rgb_sha256": "064f34c24e8955936fee94ca0593b4baa4135e871a23bb8ac9313679227c5af4"
+        }
+      },
+      "plus10_mean": 0.0387523192072528
+    },
+    "dialog_update_assistant_780x620_100": {
+      "baseline_sha256": "8389cc533333807fde06c32580db5e25308f3c8108ea96653070c75b6add51ac",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07371468885320878,
+          "passed": true,
+          "rgb_sha256": "1aa77ef50cd35e9f356876987c44036845fda0f5ae758505d6ddc5a0c64c6cfc"
+        },
+        "mirror": {
+          "dhash_distance": 23,
+          "mean": 0.04654903582607567,
+          "passed": true,
+          "rgb_sha256": "241f75ecbe3221653bd0492a0135dc50713755e652d077e7ca163581834f7851"
+        },
+        "resize": {
+          "dhash_distance": 1,
+          "mean": 0.024164042016034424,
+          "passed": true,
+          "rgb_sha256": "08902746ab046352cb3a627fbbaa0e4da3aa778bc9cda9feb6e68722ad936ec0"
+        }
+      },
+      "plus10_mean": 0.038847845948415206
+    },
+    "dialog_visual_approval_760x540_100": {
+      "baseline_sha256": "89457716da21b89c7223c5cdd88511ca48b24397f2e260307f6179c9526cd4e0",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 1,
+          "mean": 0.07380296283555657,
+          "passed": true,
+          "rgb_sha256": "7ee369b6d82a3cd5daad200f0c166fb713ed0c5965ef928cb4856f5cff5b3ef5"
+        },
+        "mirror": {
+          "dhash_distance": 26,
+          "mean": 0.08160843557695983,
+          "passed": false,
+          "rgb_sha256": "0481da3d702bd0a437800f56c34404f1971d040119557ed5520dfc212f8aed98"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.026831982825618876,
+          "passed": true,
+          "rgb_sha256": "df7939c6dbbdc0b9f4f05c9e86907db05e34a08e7c208568a2f8b3e93f150b71"
+        }
+      },
+      "plus10_mean": 0.03890420313674527
+    },
+    "workspace_debug_machine_1920x1080_100": {
+      "baseline_sha256": "747c45ef090bd801a7880f357400b7fc9c8224a94d752896c299d45284559b8a",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07405386609376262,
+          "passed": true,
+          "rgb_sha256": "31499b1d75eda1a34c7e3d5579d02333f1250eba68fb0a16823a8e2386fc049d"
+        },
+        "mirror": {
+          "dhash_distance": 38,
+          "mean": 0.059499958393851374,
+          "passed": false,
+          "rgb_sha256": "5ec475cc80cfbafaea41a0cb11f28f71ac33957d4a64a2829fde72ed24e07d71"
+        },
+        "resize": {
+          "dhash_distance": 1,
+          "mean": 0.019676808480593885,
+          "passed": true,
+          "rgb_sha256": "8418b7fc3db302324e3d7e0913909f1aaecabfd0dd457679df087cbfee99f6fb"
+        }
+      },
+      "plus10_mean": 0.039026794359719195
+    },
+    "workspace_files_1366x768_100": {
+      "baseline_sha256": "1201758960bbbf2a813dad06258c6dbc2554744caa255abf149fc43daba4f999",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 1,
+          "mean": 0.07223646926844596,
+          "passed": true,
+          "rgb_sha256": "b54f6aa7105ab28b306e0987cd1547fddc1ef410039faa7596504454244f3b71"
+        },
+        "mirror": {
+          "dhash_distance": 36,
+          "mean": 0.16392546968152805,
+          "passed": false,
+          "rgb_sha256": "d5b01a057da18a01118a6643524df792670af5019b58273ecb4a037f7c0a70c1"
+        },
+        "resize": {
+          "dhash_distance": 1,
+          "mean": 0.03104021554632102,
+          "passed": true,
+          "rgb_sha256": "3e640e598b6814e50b8cf7d5c8c7ae334ef40d9b9013f603beae86bc9ec94ae2"
+        }
+      },
+      "plus10_mean": 0.038106316856700385
+    },
+    "workspace_grid_1280x720_100": {
+      "baseline_sha256": "0023643b996e8f99a05538c0ef03379b84a4f5a21b1ac2ec8b18e78742b7c9dc",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07204006955791575,
+          "passed": true,
+          "rgb_sha256": "fb778eb7febacaf8c72957cd7bb6f4a73b91bfaf9f2d9ccf81ba171b605ca25b"
+        },
+        "mirror": {
+          "dhash_distance": 32,
+          "mean": 0.16715604575163398,
+          "passed": false,
+          "rgb_sha256": "dff87c3dc4a971909216b107d317b26ee3f1ee6bc22cb6ec14db8f12a4e480bb"
+        },
+        "resize": {
+          "dhash_distance": 1,
+          "mean": 0.032178047839506174,
+          "passed": true,
+          "rgb_sha256": "67e783a197a1b6a59e68658758ad5e76f14a6655717eced803116260280b7d5e"
+        }
+      },
+      "plus10_mean": 0.03800677849264705
+    },
+    "workspace_monitor_1920x1080_140": {
+      "baseline_sha256": "d15c1ffa734d2be21e8db8463c87093c4a55f4f6211372b1b7fa81dc80c15e7f",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 1,
+          "mean": 0.07295736630557573,
+          "passed": true,
+          "rgb_sha256": "4cbac4e2751e8f7ea3052fd0bfe48900c2cae0c54a4e17d286d1ead2a86e4a77"
+        },
+        "mirror": {
+          "dhash_distance": 45,
+          "mean": 0.14475380002824176,
+          "passed": false,
+          "rgb_sha256": "610fadc3d5c72135e90e51bf809de0e022158d46851e2c49b47075df42e1803e"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.02238835116093763,
+          "passed": true,
+          "rgb_sha256": "312bf31a24cf443d3d9fb95281ae9190ff8bb21c2209b79c17e7775e128891cd"
+        }
+      },
+      "plus10_mean": 0.03850203365811345
+    },
+    "workspace_playlist_1366x768_100": {
+      "baseline_sha256": "e1a88b3f162afc1d452c46d93091757102bbf4a5983e09fd903cf744649c689b",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 1,
+          "mean": 0.07363490395243016,
+          "passed": true,
+          "rgb_sha256": "5568f4543eabd63a8cf485d769cdee0bd11e0e30fc19cfd26d7bf3687bd85146"
+        },
+        "mirror": {
+          "dhash_distance": 35,
+          "mean": 0.10952692280548139,
+          "passed": false,
+          "rgb_sha256": "890568c3a05565f752bb598097bc44e02154aa414a4eb6b27f58583d3b43ae33"
+        },
+        "resize": {
+          "dhash_distance": 1,
+          "mean": 0.02956395166859651,
+          "passed": true,
+          "rgb_sha256": "cc35e95d8266afc45ad8bcb072871f8bb4deeae44b2f29195b7531f8716cb246"
+        }
+      },
+      "plus10_mean": 0.03883610728332328
+    },
+    "workspace_preview_1920x1080_100": {
+      "baseline_sha256": "9e96e78989cac30f3e9efd16866d2e033c29695b4f8904b9eae37f53f80c0acb",
+      "modes": {
+        "contrast": {
+          "dhash_distance": 0,
+          "mean": 0.07392397421931736,
+          "passed": true,
+          "rgb_sha256": "909e613cc8c4d5c0831a1f655076af8536b1b541cb3788edf11448a37ff4eaa1"
+        },
+        "mirror": {
+          "dhash_distance": 43,
+          "mean": 0.09384143770676996,
+          "passed": false,
+          "rgb_sha256": "e5feb4716e2d15d67b00a4a5b20b5d667e35d1e6e8fa97405513b426d315760c"
+        },
+        "resize": {
+          "dhash_distance": 0,
+          "mean": 0.01855419200859356,
+          "passed": true,
+          "rgb_sha256": "0c19e325144a65cf841ca502de90d658a262402f8f0034c3a4b8e6514035670a"
+        }
+      },
+      "plus10_mean": 0.038956270046598886
+    }
+  }
+}

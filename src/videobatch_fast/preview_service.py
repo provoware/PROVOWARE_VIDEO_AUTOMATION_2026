@@ -7,14 +7,17 @@ import subprocess
 import threading
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
 
-from PIL import Image, UnidentifiedImageError
+if TYPE_CHECKING:
+    from PySide6.QtGui import QImage
 
 from .paths import cache_dir
-from .probe import ffmpeg_path, probe_media
+from .bounded_process import run_bounded
+from .probe import classify_extension, ffmpeg_path, probe_media
 
 
 class PreviewError(RuntimeError):
@@ -157,8 +160,12 @@ def prune_preview_cache(
         try:
             if protected_resolved is not None and path.resolve() == protected_resolved:
                 continue
-            path.unlink(missing_ok=True)
-        except OSError:
+            with preview_generation_lock(path, timeout_seconds=0):
+                current = path.stat()
+                if current.st_size != size or current.st_atime_ns != _accessed:
+                    continue
+                path.unlink()
+        except (OSError, PreviewError):
             continue
         removed_files += 1
         removed_bytes += size
@@ -270,23 +277,58 @@ def clear_preview_cache(
 def _touch_cache_hit(path: Path) -> None:
     try:
         now = time.time_ns()
-        os.utime(path, ns=(now, path.stat().st_mtime_ns))
+        stat = path.stat()
+        if now - stat.st_atime_ns >= 60_000_000_000:
+            os.utime(path, ns=(now, stat.st_mtime_ns))
     except OSError:
         pass
+
+
+def _valid_preview_png(target: Path) -> bool:
+    try:
+        if target.is_symlink() or not target.is_file():
+            return False
+        stat = target.stat()
+        identity = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        return _validated_png(target, identity, MAX_PREVIEW_FILE_BYTES, MAX_PREVIEW_PIXELS)
+    except OSError:
+        return False
+
+
+@lru_cache(maxsize=256)
+def _validated_png(target: Path, identity: tuple[int, ...], byte_limit: int, pixel_limit: int) -> bool:
+    from PySide6.QtGui import QImageReader
+
+    try:
+        if not target.is_file() or target.is_symlink():
+            return False
+        if not PREVIEW_CACHE_MIN_FILE_BYTES < target.stat().st_size <= byte_limit:
+            return False
+        reader = QImageReader(str(target), b"png")
+        size = reader.size()
+        if size.width() <= 0 or size.height() <= 0:
+            return False
+        if size.width() * size.height() > pixel_limit:
+            return False
+        if reader.read().isNull():
+            return False
+        stat = target.stat()
+        return identity == (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    except OSError:
+        return False
 
 
 def _use_cache_hit(target: Path) -> bool:
     try:
         if not target.exists():
             return False
-        if target.stat().st_size > PREVIEW_CACHE_MIN_FILE_BYTES:
+        if _valid_preview_png(target):
             _touch_cache_hit(target)
             prune_preview_cache(protected=target)
             return True
     except OSError:
         pass
     # A truncated or unreadable cache entry must never survive a failed rebuild.
-    target.unlink(missing_ok=True)
     return False
 
 
@@ -294,31 +336,38 @@ def build_preview(source: Path, width: int = 1280) -> Path:
     source = Path(source)
     if not source.is_file():
         raise PreviewError("Quelldatei ist nicht erreichbar.")
+    if classify_extension(source) == "image" and source.stat().st_size > MAX_PREVIEW_FILE_BYTES:
+        raise PreviewLimitError("Bilddatei überschreitet die sichere Dateigröße.")
+    info = probe_media(source)
+    if info.kind not in {"image", "video"}:
+        raise PreviewError("Für diesen Dateityp ist keine Bildvorschau verfügbar.")
+    if not info.width or not info.height or info.width <= 0 or info.height <= 0:
+        raise PreviewLimitError("Quelldimensionen sind nicht sicher bestimmbar.")
+    if info.width * info.height > MAX_PREVIEW_PIXELS:
+        raise PreviewLimitError("Quelle überschreitet die sichere Pixelgrenze.")
+    if info.kind == "image" and source.stat().st_size > MAX_PREVIEW_FILE_BYTES:
+        raise PreviewLimitError("Bilddatei überschreitet die sichere Dateigröße.")
     binary = ffmpeg_path()
     if not binary:
         raise PreviewError("FFmpeg fehlt.")
     target = preview_cache_path(source, width)
-    if _use_cache_hit(target):
-        return target
-
     with preview_generation_lock(target):
         if _use_cache_hit(target):
             return target
 
-        info = probe_media(source)
-        if info.kind not in {"image", "video"}:
-            raise PreviewError("Für diesen Dateityp ist keine Bildvorschau verfügbar.")
-
+        target.unlink(missing_ok=True)
         temporary = target.with_name(
             f".{target.name}.{os.getpid()}{PREVIEW_CACHE_TEMP_SUFFIX}"
         )
         temporary.unlink(missing_ok=True)
-        command = [binary, "-v", "error", "-y"]
+        command = [binary, "-nostdin", "-v", "error", "-y", "-max_alloc", str(256 * 1024 * 1024), "-filter_threads", "1", "-threads", "1", "-protocol_whitelist", "file", "-max_pixels", str(MAX_PREVIEW_PIXELS), "-xerror"]
         if info.kind == "video":
             command += ["-ss", "0.5"]
         command += [
             "-i",
             str(source),
+            "-map",
+            "0:v:0",
             "-frames:v",
             "1",
             "-vf",
@@ -330,27 +379,22 @@ def build_preview(source: Path, width: int = 1280) -> Path:
             "image2",
             "-c:v",
             "png",
+            "-threads",
+            "1",
             str(temporary),
         ]
         try:
-            result = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                errors="replace",
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
+            result = run_bounded(command, timeout=30)
+        except (OSError, subprocess.SubprocessError) as exc:
             temporary.unlink(missing_ok=True)
             raise PreviewError("Vorschau-Erzeugung wurde sicher abgebrochen.") from exc
 
         if (
             result.returncode
-            or not temporary.exists()
-            or temporary.stat().st_size < PREVIEW_CACHE_MIN_FILE_BYTES
+            or not _valid_preview_png(temporary)
         ):
             temporary.unlink(missing_ok=True)
-            detail = (result.stderr or "Vorschau konnte nicht erzeugt werden.").strip().splitlines()[-1]
+            detail = (result.stderr.strip() or "Vorschau konnte nicht erzeugt werden.").splitlines()[-1]
             raise PreviewError(detail)
 
         try:
@@ -367,27 +411,44 @@ MAX_PREVIEW_FILE_BYTES = 64 * 1024 * 1024
 MAX_PREVIEW_PIXELS = 24_000_000
 
 
-def load_preview_bitmap(
+class PreviewLimitError(PreviewError):
+    """A resource policy rejection must not trigger another decoder."""
+
+
+def load_qt_preview_bitmap(
     preview_path: Path,
     *,
     max_width: int,
     max_height: int,
-) -> Image.Image:
-    """Load a generated preview defensively before handing pixels to Tk."""
+) -> QImage:
+    """Decode a bounded preview for the native Qt frontend without Pillow."""
+    from PySide6.QtCore import QSize, Qt
+    from PySide6.QtGui import QImageIOHandler, QImageReader
+
     path = Path(preview_path)
     try:
         size = path.stat().st_size
     except OSError as exc:
         raise PreviewError("Vorschaudatei ist nicht mehr erreichbar.") from exc
-    if size <= 0 or size > MAX_PREVIEW_FILE_BYTES:
-        raise PreviewError("Vorschaudatei besitzt eine unzulässige Größe.")
-    try:
-        with Image.open(path) as source:
-            width, height = source.size
-            if width <= 0 or height <= 0 or width * height > MAX_PREVIEW_PIXELS:
-                raise PreviewError("Vorschaubild überschreitet die sichere Pixelgrenze.")
-            image = source.convert("RGBA")
-            image.thumbnail((max(64, int(max_width)), max(64, int(max_height))))
-            return image.copy()
-    except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
-        raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.") from exc
+    if not path.is_file() or size <= 0 or size > MAX_PREVIEW_FILE_BYTES:
+        raise PreviewLimitError("Vorschaudatei besitzt eine unzulässige Größe.")
+    reader = QImageReader(str(path))
+    reader.setAutoTransform(True)
+    dimensions = reader.size()
+    width, height = dimensions.width(), dimensions.height()
+    if width <= 0 or height <= 0:
+        raise PreviewError("Bildformat oder Dimensionen nicht lesbar.")
+    if width * height > MAX_PREVIEW_PIXELS:
+        raise PreviewLimitError("Vorschaubild überschreitet die sichere Pixelgrenze.")
+    bounds = QSize(max(64, int(max_width)), max(64, int(max_height)))
+    decode_bounds = bounds.transposed() if (
+        reader.transformation() & QImageIOHandler.Transformation.TransformationRotate90
+    ) else bounds
+    if width > decode_bounds.width() or height > decode_bounds.height():
+        reader.setScaledSize(dimensions.scaled(decode_bounds, Qt.AspectRatioMode.KeepAspectRatio))
+    image = reader.read()
+    if image.isNull():
+        raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.")
+    if image.width() > bounds.width() or image.height() > bounds.height():
+        image = image.scaled(bounds, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    return image

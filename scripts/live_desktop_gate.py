@@ -19,11 +19,11 @@ def _check(name: str, condition: bool, detail: str) -> dict[str, object]:
 def main() -> int:
     display = os.environ.get("DISPLAY", "").strip()
     wayland = os.environ.get("WAYLAND_DISPLAY", "").strip()
-    if not display and not wayland:
-        print("DESKTOP-GATE BLOCKIERT · keine aktive grafische Sitzung erkannt")
+    if not display:
+        print("DESKTOP-GATE BLOCKIERT · historische Tk-Prüfung benötigt X11/XWayland")
         return 2
 
-    from PIL import ImageGrab
+    from videobatch_fast.screenshot_capture import capture_tk_window
     from tkinter import Tk
     from videobatch_fast.automated_desktop_approval import REPORT_NAME, sha256_file
     from videobatch_fast.config import DEFAULT_CONFIG
@@ -76,9 +76,7 @@ def main() -> int:
             target_dir = ROOT / "visual_inspection"
             target_dir.mkdir(parents=True, exist_ok=True)
             screenshot = target_dir / "live_desktop_approval.png"
-            x, y = root.winfo_rootx(), root.winfo_rooty()
-            w, h = root.winfo_width(), root.winfo_height()
-            ImageGrab.grab(bbox=(x, y, x + w, y + h), all_screens=True).save(screenshot)
+            capture_tk_window(root, screenshot)
             checks.append(_check("Screenshot erzeugt", screenshot.is_file() and screenshot.stat().st_size > 10_000, f"{screenshot.stat().st_size if screenshot.exists() else 0} Bytes"))
         finally:
             try:

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "contract_id": "videobatch-fast.predictive-bootstrap/2.8.3-rc24-v2",
   "release_target": "2.8.3-rc24",
+  "retired_distributions": ["pillow"],
   "packages": {
     "runtime": {
       "cffi": "2.0.0",
       "cryptography": "50.0.0",
-      "Pillow": "13.0.0",
       "PySide6": "6.11.2",
       "PySide6-Addons": "6.11.2",
       "PySide6-Essentials": "6.11.2",

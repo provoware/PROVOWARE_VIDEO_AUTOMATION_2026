@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image
+from image_fixtures import write_solid_png
 
 from videobatch_fast.audio_waveform import SceneMarker, WaveformAnalysis
 
@@ -29,7 +29,7 @@ def test_thumbnail_strip_drag_selection_and_anchors(tmp_path: Path) -> None:
         paths = []
         for index, color in enumerate(("red", "green", "blue")):
             path = tmp_path / f"image-{index}.png"
-            Image.new("RGB", (200, 120), color).save(path)
+            write_solid_png(path, (200, 120), color)
             paths.append(path)
         strip.set_items(paths, start=paths[0], end=paths[-1])
         root.update_idletasks()

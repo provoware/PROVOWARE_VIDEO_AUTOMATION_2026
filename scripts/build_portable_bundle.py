@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from portable_runtime import runtime_smoke_test, sha256_file, write_manifest
 
-RUNTIME_DISTRIBUTIONS = ("cryptography", "Pillow", "cffi", "pycparser")
+from toolchain_common import expected_packages, load_contract
+
+RUNTIME_DISTRIBUTIONS = expected_packages(load_contract(ROOT), "runtime")
 EXCLUDE_PROJECT = {
     ".coverage", ".git", ".github", ".pytest_cache", ".mypy_cache", ".ruff_cache", "diagnostics",
     "dist", "toolchain_wheelhouse", "visual_inspection/captures", "tests/baselines", "docs/archive",
@@ -165,10 +167,12 @@ def build_appdir(output: Path, python: Path, static_media_dir: Path | None = Non
     stdlib = Path(run([str(python), "-c", "import sysconfig;print(sysconfig.get_path('stdlib'))"], timeout=30).stdout.strip())
     if not version or not stdlib.is_dir():
         raise RuntimeError("Python-Standardbibliothek konnte nicht bestimmt werden.")
-    copy_tree(stdlib, output / f"usr/runtime/lib/python{version}", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "test", "tests"))
+    copy_tree(stdlib, output / f"usr/runtime/lib/python{version}", ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "test", "tests", "site-packages", "dist-packages"))
     site = output / f"usr/runtime/lib/python{version}/site-packages"
     site.mkdir(parents=True, exist_ok=True)
     distribution_versions = {name: copy_distribution(name, site) for name in RUNTIME_DISTRIBUTIONS}
+    if distribution_versions != RUNTIME_DISTRIBUTIONS:
+        raise RuntimeError("Portable Runtime weicht vom kanonischen Lockfile ab.")
 
     for source in (Path("/usr/share/tcltk"), Path("/usr/lib/tcl8.6"), Path("/usr/lib/tk8.6")):
         if source.exists():
@@ -228,7 +232,7 @@ def build_appdir(output: Path, python: Path, static_media_dir: Path | None = Non
         "if [[ ${1:-} == --portable-smoke-test ]]; then\n"
         "  run_media \"$APPDIR/usr/media/bin/ffmpeg\" -version >/dev/null 2>&1\n"
         "  run_media \"$APPDIR/usr/media/bin/ffprobe\" -version >/dev/null 2>&1\n"
-        "  run_python -c \"import tkinter,cryptography,cffi,pycparser; from PIL import Image; print('PORTABLE_RUNTIME_OK')\"\n"
+        "  run_python -c \"import cryptography,cffi,pycparser,importlib.util; from PySide6 import QtCore; assert QtCore.qVersion(); assert importlib.util.find_spec('PIL') is None; print('PORTABLE_RUNTIME_OK')\"\n"
         "fi\n"
         "run_python \"$APPDIR/usr/app/scripts/bootstrap.py\" \"$@\"\n",
         encoding="utf-8",

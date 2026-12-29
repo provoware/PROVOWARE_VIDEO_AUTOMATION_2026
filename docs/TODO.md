@@ -8,6 +8,11 @@
 
 - [ ] #344 – SIGKILL-/ENOSPC-Recovery und Schutz gegen umgeleitete Pfade: Nutzerbeleg 133 gezielte Tests am früheren Stand; aktueller HEAD muss erneut in CI geprüft werden. Entwicklungsmanifest und Dateiindex wurden synchronisiert; drei veröffentlichte Vorgänger-Controller als SHA-256-geprüfte Testfixtures gesichert, da flache CI-Checkouts 3 Migrationstests blockierten (365 weitere Tests bestanden). Abhängigkeits-Audit meldet CVE-2026-137940 für Pillow 13.0.0 ohne Fix-Version. Physischer Stromausfall und reale Qt-Endabnahme bleiben offen.
 
+## P0 · #345 – Pillow-Migration und Screenshot-Vertrag (29.12.2026)
+
+- [ ] XComposite-Aufnahme des gemappten Tk-Clients mit automatischer Redirection, begrenztem Repaint-Handshake, geprüftem Pixelformat und Freigabe von XImage/Pixmap/Redirection/Display. Keine Desktopaufnahme und keine abgesenkten Bildgrenzen. Zwei neue Negativtests für Ressourcenfreigabe; echter Tk-PhotoImage-Farbtest und Wiederholungsaufnahme im bestehenden Wayland-CI-Workflow auf HEAD `5af7765a74ed668be881cd5ff4a3469b393a0706` (Run 52628174577, Job 162860164628, Schritte 11/12) erfolgreich. Zusätzlich wird der produktive Tk-Auswahlvorschau-Pfad per Screenshot geprüft. Reale KDE/XWayland-Abnahme offen.
+- [ ] P0-Audit: CI-Artefakt 18187949392 meldet CVE-2026-137940 für Pillow 13.0.0, ohne Fix-Version. Cache-Paralleltest an begrenzten Prozessvertrag und gültige Probe-Dimensionen angepasst; lokal weiterhin genau ein Aufruf. Pillow aus Laufzeit, Toolchain, Bootstrap, portablem Builder und aktiven Testfixtures entfernt; alte Wheelhouses werden kontrolliert gefiltert und ausgemusterte Wheels abgewiesen. EXIF: begrenzter nativer Parser mit eingefrorenen Referenzdaten; visuelle Regression: 18 Referenzen und 54 Vergleichsfälle mit eingefrorenem Legacy-Orakel. Vollständige Qt6-CI, Audit und KDE-Endabnahme bleiben offen. Nicht als Stable freigegeben.
+
 ## NI-20261209-01 – DateiFinder-Prinzipien für den vorhandenen VideoBatch-Start (#334)
 
 - [x] Statische und isolierte Reproduktion: `--check-only` ist ein interner echter Qt-Lifecycle-Test und bleibt unverändert. Vier neue Shell-Vertragstests zeigten am bisherigen Starter Fehlverhalten bei Hilfe, Diagnose, offenem Update und unbekannten Optionen (4 FAIL / 1 PASS); keine echten Systemänderungen ausgelöst.

@@ -174,9 +174,13 @@ def test_same_cache_key_starts_ffmpeg_only_once_for_parallel_requests(
         mock.patch("videobatch_fast.preview_service.ffmpeg_path", return_value="ffmpeg"),
         mock.patch(
             "videobatch_fast.preview_service.probe_media",
-            return_value=SimpleNamespace(kind="image"),
+            return_value=SimpleNamespace(kind="image", width=640, height=480),
         ),
-        mock.patch("videobatch_fast.preview_service.subprocess.run", side_effect=fake_run),
+        mock.patch("videobatch_fast.preview_service.run_bounded", side_effect=fake_run),
+        # This non-GUI test isolates locking; the real Qt decoder and corrupt
+        # cache handling are exercised in test_qt_preview_decoder.py.
+        mock.patch("videobatch_fast.preview_service._valid_preview_png",
+                   side_effect=lambda path: path.is_file() and path.read_bytes() == b"x" * 256),
     ):
         with ThreadPoolExecutor(max_workers=2) as executor:
             results = tuple(executor.map(lambda _index: build_preview(source, 320), range(2)))
@@ -184,6 +188,8 @@ def test_same_cache_key_starts_ffmpeg_only_once_for_parallel_requests(
     assert results[0] == results[1]
     assert results[0].is_file()
     assert run_count == 1
+    assert source.read_bytes() == b"source"
+    assert not list(cache.glob("*.partial"))
 
 
 def test_media_dialog_exposes_cache_diagnostics_without_audio_clutter() -> None:

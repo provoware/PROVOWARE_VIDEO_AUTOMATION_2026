@@ -4,7 +4,7 @@ from pathlib import Path
 from tkinter import Canvas, PhotoImage, ttk
 from collections.abc import Callable
 
-from PIL import Image, ImageDraw, ImageOps, ImageTk
+from .preview_service import PreviewError, load_qt_preview_bitmap
 
 from .audio_waveform import WaveformAnalysis
 from .theme import COLORS
@@ -69,20 +69,33 @@ class ThumbnailOrderStrip(ttk.Frame):
         self._draw()
 
     def _thumbnail(self, path: Path) -> PhotoImage:
+        from PySide6.QtCore import QByteArray, QBuffer, QIODevice
+        from PySide6.QtGui import QColor, QImage, QPainter, QPen
+
         width, height = 126, 84
+        canvas = QImage(width, height, QImage.Format.Format_RGB32)
         try:
-            with Image.open(path) as image:
-                image = ImageOps.exif_transpose(image).convert("RGB")
-                image.thumbnail((width, height), Image.Resampling.LANCZOS)
-                canvas = Image.new("RGB", (width, height), "#09131d")
-                canvas.paste(image, ((width - image.width) // 2, (height - image.height) // 2))
-        except (OSError, ValueError):
-            canvas = Image.new("RGB", (width, height), "#28131f")
-            draw = ImageDraw.Draw(canvas)
-            draw.rectangle((5, 5, width - 6, height - 6), outline="#ff5c7c", width=3)
-            draw.line((12, 12, width - 12, height - 12), fill="#ff5c7c", width=3)
-            draw.line((width - 12, 12, 12, height - 12), fill="#ff5c7c", width=3)
-        return ImageTk.PhotoImage(canvas)
+            image = load_qt_preview_bitmap(path, max_width=width, max_height=height)
+        except (PreviewError, OSError, ValueError):
+            image = QImage()
+        canvas.fill(QColor("#28131f" if image.isNull() else "#09131d"))
+        painter = QPainter(canvas)
+        try:
+            if image.isNull():
+                painter.setPen(QPen(QColor("#ff5c7c"), 3))
+                painter.drawRect(5, 5, width - 11, height - 11)
+                painter.drawLine(12, 12, width - 12, height - 12)
+                painter.drawLine(width - 12, 12, 12, height - 12)
+            else:
+                painter.drawImage((width - image.width()) // 2, (height - image.height()) // 2, image.convertToFormat(QImage.Format.Format_RGB32))
+        finally:
+            painter.end()
+        data = QByteArray()
+        buffer = QBuffer(data)
+        if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not canvas.save(buffer, "PNG"):
+            raise PreviewError("Diashow-Vorschaubild konnte nicht kodiert werden.")
+        buffer.close()
+        return PhotoImage(master=self.canvas, data=bytes(data.toBase64()), format="png")
 
     def _draw(self) -> None:
         self.canvas.delete("all")
