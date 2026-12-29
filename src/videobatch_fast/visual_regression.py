@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import math
+from functools import lru_cache
+from operator import mul
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
@@ -50,13 +53,68 @@ def _rgb(image: QImage) -> bytes:
     return b"".join(data[y*stride:y*stride+width] for y in range(rgb.height()))
 
 
+_FILTER_BITS = 22
+
+
+def _lanczos(value: float) -> float:
+    if value == 0:
+        return 1.0
+    if abs(value) >= 3:
+        return 0.0
+    angle = math.pi * value
+    return (math.sin(angle) / angle) * (math.sin(angle / 3) / (angle / 3))
+
+
+@lru_cache(maxsize=32)
+def _filter_weights(source: int, target: int) -> tuple:
+    scale = source / target
+    stretch = max(1.0, scale)
+    support = 3.0 * stretch
+    rows = []
+    for index in range(target):
+        center = (index + 0.5) * scale
+        start = max(0, int(center - support + 0.5))
+        end = min(source, int(center + support + 0.5))
+        weights = [_lanczos((pixel - center + 0.5) / stretch)
+                   for pixel in range(start, end)]
+        total = sum(weights)
+        scaled = [weight / total * (1 << _FILTER_BITS) for weight in weights]
+        rows.append((start, tuple(int(v + 0.5 if v >= 0 else v - 0.5)
+                                  for v in scaled)))
+    return tuple(rows)
+
+
+def _filtered(values: bytes, weights: tuple) -> bytes:
+    return bytes(max(0, min(255, (sum(map(mul, values[start:start+len(coeff)], coeff))
+                                + (1 << (_FILTER_BITS - 1))) >> _FILTER_BITS))
+                 for start, coeff in weights)
+
+
+def _legacy_hash_pixels(image: QImage, width: int, height: int) -> bytes:
+    # Preserve the historical luminance and separable Lanczos rounding
+    # rather than changing the meaning of the registered dHash threshold.
+    rgb = _rgb(image)
+    gray = bytes((19595*r + 38470*g + 7471*b + 32768) >> 16
+                 for r,g,b in zip(rgb[::3], rgb[1::3], rgb[2::3], strict=True))
+    sw, sh = image.width(), image.height()
+    if sw != width:
+        horizontal = _filter_weights(sw, width)
+        gray = b"".join(_filtered(gray[y*sw:(y+1)*sw], horizontal)
+                        for y in range(sh))
+    if sh == height:
+        return gray
+    vertical = _filter_weights(sh, height)
+    columns = [_filtered(gray[x::width], vertical) for x in range(width)]
+    return bytes(columns[x][y] for y in range(height) for x in range(width))
+
+
 def _dhash(image: QImage, size: int = 8) -> int:
-    gray = _resize(image.convertToFormat(QImage.Format.Format_Grayscale8), size+1, size)
+    pixels = _legacy_hash_pixels(image, size+1, size)
     value = 0
     for row in range(size):
         for col in range(size):
-            value = (value << 1) | int(gray.pixelColor(col,row).red() >
-                                       gray.pixelColor(col+1,row).red())
+            offset = row * (size+1) + col
+            value = (value << 1) | int(pixels[offset] > pixels[offset+1])
     return value
 
 
