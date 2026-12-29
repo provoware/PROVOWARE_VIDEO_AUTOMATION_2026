@@ -112,3 +112,84 @@ class VisualRegressionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QtVisualParityTests(unittest.TestCase):
+    def test_registered_thresholds(self):
+        from videobatch_fast.visual_regression import compare_visual
+        with tempfile.TemporaryDirectory() as tmp:
+            base, actual = Path(tmp)/"base.png", Path(tmp)/"actual.png"
+            Image.new("RGB", (101, 80), (0,0,0)).save(base)
+            for delta, expected in [(19, True), (20, False)]:
+                Image.new("RGB", (101,80), (delta,)*3).save(actual)
+                result = compare_visual("threshold", base, actual)
+                self.assertAlmostEqual(result.mean_difference, delta/255)
+                self.assertEqual(result.passed, expected)
+
+    def test_difference_pixels_and_padding(self):
+        from PIL import ImageChops
+        from videobatch_fast.visual_regression import create_difference_image
+        with tempfile.TemporaryDirectory() as tmp:
+            base, actual, target = [Path(tmp)/name for name in ("base.png","actual.png","diff.png")]
+            Image.new("RGB", (101,80), (10,30,90)).save(base)
+            Image.new("RGB", (101,80), (30,20,180)).save(actual)
+            original = base.read_bytes(), actual.read_bytes()
+            create_difference_image(base, actual, target)
+            with Image.open(base) as left, Image.open(actual) as right, Image.open(target) as diff:
+                expected = ImageChops.difference(left,right).point(lambda v:min(255,v*4))
+                self.assertEqual(diff.convert("RGB").tobytes(), expected.tobytes())
+            self.assertEqual((base.read_bytes(),actual.read_bytes()),original)
+            with self.assertRaises(ValueError):
+                create_difference_image(base, actual, base)
+            self.assertEqual(base.read_bytes(),original[0])
+
+    def test_corrupt_image_fails_closed(self):
+        from videobatch_fast.visual_regression import create_difference_image
+        with tempfile.TemporaryDirectory() as tmp:
+            base, actual, target = [Path(tmp)/name for name in ("base.png","actual.png","diff.png")]
+            Image.new("RGB", (100,80)).save(base)
+            actual.write_bytes(b"not an image")
+            self.assertFalse(compare_visual("corrupt",base,actual).passed)
+            self.assertTrue(validate_semantic_colors(actual))
+            self.assertTrue(validate_reference_palette(actual))
+            with self.assertRaises(ValueError):
+                create_difference_image(base,actual,target)
+            self.assertFalse(target.exists())
+
+    def test_baseline_metric_parity(self):
+        from PIL import ImageChops, ImageStat
+        from videobatch_fast.visual_regression import compare_visual
+        registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            actual = Path(tmp)/"actual.png"
+            for scenario in registry["scenarios"]:
+                baseline = PROJECT_ROOT/"tests"/"baselines"/(scenario["id"]+".png")
+                with self.subTest(scenario=scenario["id"]), Image.open(baseline) as source:
+                    rgb = source.convert("RGB")
+                    changed = rgb.point(lambda v:min(255,v+10))
+                    changed.save(actual)
+                    mean = sum(ImageStat.Stat(ImageChops.difference(rgb,changed)).mean)/765
+                    result = compare_visual(scenario["id"],baseline,actual)
+                    self.assertAlmostEqual(result.mean_difference,mean,places=7)
+                    self.assertTrue(result.passed)
+
+    def test_visual_module_without_pillow(self):
+        import subprocess
+        import sys
+        worker = """
+import importlib.abc, sys
+from pathlib import Path
+class Block(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'PIL' or fullname.startswith('PIL.'):
+            raise ImportError('Pillow blocked')
+sys.meta_path.insert(0,Block())
+from videobatch_fast.visual_regression import compare_visual
+path = Path(sys.argv[1])
+assert compare_visual('same',path,path).passed
+assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
+"""
+        baseline = PROJECT_ROOT/"tests"/"baselines"/"dashboard_1280x720_100.png"
+        result = subprocess.run([sys.executable,"-c",worker,str(baseline)],
+                                capture_output=True,text=True,timeout=60)
+        self.assertEqual(result.returncode,0,result.stderr)
