@@ -8,6 +8,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from collections import OrderedDict
 from threading import Lock
+from operator import mul
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QImageReader
@@ -88,7 +89,8 @@ def _filter_weights(source: int, target: int) -> tuple:
 
 def _dot(values: bytes, coeff: tuple) -> int:
     # Python 3.12+ provides a native integer dot product without intermediate lists.
-    return math.sumprod(values, coeff)
+    native = getattr(math, "sumprod", None)
+    return native(values, coeff) if native is not None else sum(map(mul, values, coeff))
 
 
 def _filtered(values: bytes, weights: tuple) -> bytes:
