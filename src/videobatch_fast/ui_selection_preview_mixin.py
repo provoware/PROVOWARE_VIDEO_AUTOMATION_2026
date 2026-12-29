@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import ImageTk
+from tkinter import PhotoImage
 
-from .preview_service import load_preview_bitmap
+from PySide6.QtCore import QByteArray, QBuffer, QIODevice
+
+from .preview_service import PreviewError, load_qt_preview_bitmap
 from .probe import classify_extension, probe_media
 from .selection_preview_controller import resolve_tree_selection
 from .text_resources import text
@@ -113,12 +115,21 @@ class UiSelectionPreviewMixin:
         try:
             max_width = max(320, self.preview_label.winfo_width() - 24)
             max_height = max(220, self.preview_label.winfo_height() - 24)
-            bitmap = load_preview_bitmap(
+            bitmap = load_qt_preview_bitmap(
                 preview_path,
                 max_width=max_width,
                 max_height=max_height,
             )
-            photo = ImageTk.PhotoImage(bitmap, master=self.root)
+            data = QByteArray()
+            buffer = QBuffer(data)
+            if not buffer.open(QIODevice.OpenModeFlag.WriteOnly):
+                raise PreviewError("Vorschaupuffer konnte nicht geöffnet werden.")
+            try:
+                if not bitmap.save(buffer, "PNG"):
+                    raise PreviewError("Vorschau konnte nicht kodiert werden.")
+            finally:
+                buffer.close()
+            photo = PhotoImage(master=self.root, data=bytes(data.toBase64()), format="png")
         except Exception as exc:
             self._show_error("PREVIEW_FAILED", str(exc))
             return
