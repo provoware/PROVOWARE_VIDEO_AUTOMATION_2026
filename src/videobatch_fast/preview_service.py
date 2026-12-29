@@ -9,7 +9,10 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator
+from typing import TYPE_CHECKING, Iterator
+
+if TYPE_CHECKING:
+    from PySide6.QtGui import QImage
 
 from PIL import Image, UnidentifiedImageError
 
@@ -398,7 +401,7 @@ def load_qt_preview_bitmap(
     *,
     max_width: int,
     max_height: int,
-):
+) -> QImage:
     """Decode a bounded preview for the native Qt frontend without Pillow."""
     from PySide6.QtCore import QSize, Qt
     from PySide6.QtGui import QImageReader
@@ -411,6 +414,7 @@ def load_qt_preview_bitmap(
     if not path.is_file() or size <= 0 or size > MAX_PREVIEW_FILE_BYTES:
         raise PreviewError("Vorschaudatei besitzt eine unzulässige Größe.")
     reader = QImageReader(str(path))
+    reader.setAutoTransform(True)
     dimensions = reader.size()
     width, height = dimensions.width(), dimensions.height()
     if width <= 0 or height <= 0 or width * height > MAX_PREVIEW_PIXELS:
