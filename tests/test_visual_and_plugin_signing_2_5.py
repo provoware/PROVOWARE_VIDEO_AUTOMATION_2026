@@ -223,6 +223,7 @@ assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
         registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
         policy = registry["policy"]
         mismatches = []
+        hash_mismatches = []
         with tempfile.TemporaryDirectory() as tmp:
             actual = Path(tmp)/"actual.png"
             for scenario in registry["scenarios"]:
@@ -243,6 +244,26 @@ assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
                     expected = mean <= policy["maximum_mean_difference"] and distance <= policy["maximum_dhash_distance"]
                     result = compare_visual(scenario["id"],baseline,actual)
                     print("VISUAL_PARITY",scenario["id"],mode,mean,distance,result.mean_difference,result.dhash_distance,expected,result.passed)
+                    if distance != result.dhash_distance:
+                        hash_mismatches.append((scenario["id"],mode,distance,result.dhash_distance))
                     if expected != result.passed:
                         mismatches.append((scenario["id"],mode,expected,result.passed))
             self.assertEqual(mismatches,[])
+            self.assertEqual(hash_mismatches,[])
+
+
+    def test_hash_luminance_and_lanczos_reference(self):
+        import random
+        from PySide6.QtGui import QImage
+        from videobatch_fast.visual_regression import _legacy_hash_pixels
+        rng = random.Random(345)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"fixture.png"
+            for width,height in ((9,8),(3,5),(101,79),(640,360),(9,53),(41,8)):
+                with self.subTest(width=width,height=height):
+                    image = Image.frombytes("RGB",(width,height),
+                                           rng.randbytes(width*height*3))
+                    image.save(path)
+                    expected = image.convert("L").resize((9,8),Image.Resampling.LANCZOS).tobytes()
+                    actual = _legacy_hash_pixels(QImage(str(path)),9,8)
+                    self.assertEqual(actual,expected)
