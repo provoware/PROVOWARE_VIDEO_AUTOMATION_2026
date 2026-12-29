@@ -193,3 +193,56 @@ assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
         result = subprocess.run([sys.executable,"-c",worker,str(baseline)],
                                 capture_output=True,text=True,timeout=60)
         self.assertEqual(result.returncode,0,result.stderr)
+
+
+    def test_hash_boundary_exact_grid(self):
+        from videobatch_fast.visual_regression import compare_visual
+        # At native hash dimensions the interpolation is not involved.
+        with tempfile.TemporaryDirectory() as tmp:
+            base, actual = Path(tmp)/"base.png", Path(tmp)/"actual.png"
+            Image.new("RGB",(9,8),(128,128,128)).save(base)
+            for distance in (23,24,25):
+                image = Image.new("RGB",(9,8))
+                for y in range(8):
+                    value = 128
+                    for x in range(9):
+                        image.putpixel((x,y),(value,)*3)
+                        value -= int(y*8+x < distance)
+                image.save(actual)
+                result = compare_visual("hash-boundary",base,actual)
+                self.assertEqual(result.dhash_distance,distance)
+                self.assertEqual(result.passed,distance <= 24)
+
+    def test_resampled_decision_parity(self):
+        from PIL import ImageChops, ImageStat
+        from videobatch_fast.visual_regression import compare_visual
+        def hash_value(image):
+            pixels = list(image.convert("L").resize((9,8),Image.Resampling.LANCZOS).get_flattened_data())
+            return sum(int(pixels[y*9+x]>pixels[y*9+x+1]) << (63-y*8-x)
+                       for y in range(8) for x in range(8))
+        registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
+        policy = registry["policy"]
+        mismatches = []
+        with tempfile.TemporaryDirectory() as tmp:
+            actual = Path(tmp)/"actual.png"
+            for scenario in registry["scenarios"]:
+                baseline = PROJECT_ROOT/"tests"/"baselines"/(scenario["id"]+".png")
+                with Image.open(baseline) as source:
+                    rgb = source.convert("RGB")
+                for mode in ("resize","mirror","contrast"):
+                    if mode == "resize":
+                        changed = rgb.resize((rgb.width//2,rgb.height//2),Image.Resampling.LANCZOS)
+                    elif mode == "mirror":
+                        changed = rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                    else:
+                        changed = rgb.point(lambda v:min(255,v+19))
+                    changed.save(actual)
+                    restored = changed.resize(rgb.size,Image.Resampling.LANCZOS) if changed.size != rgb.size else changed
+                    mean = sum(ImageStat.Stat(ImageChops.difference(rgb,restored)).mean)/765
+                    distance = (hash_value(rgb)^hash_value(changed)).bit_count()
+                    expected = mean <= policy["maximum_mean_difference"] and distance <= policy["maximum_dhash_distance"]
+                    result = compare_visual(scenario["id"],baseline,actual)
+                    print("VISUAL_PARITY",scenario["id"],mode,mean,distance,result.mean_difference,result.dhash_distance,expected,result.passed)
+                    if expected != result.passed:
+                        mismatches.append((scenario["id"],mode,expected,result.passed))
+            self.assertEqual(mismatches,[])
