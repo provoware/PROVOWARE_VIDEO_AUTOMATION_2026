@@ -4,9 +4,109 @@
 
 **PROVOWARE Video-Automation 2026** erstellt Videos aus Audiodateien, Bildern und vorhandenen Clips – direkt auf deinem Rechner. Du musst nicht programmieren können. Die wichtigsten Handgriffe sind **Dateien auswählen → Ausgabe festlegen → Videos erstellen**.
 
-> 🟠 **WICHTIG – noch keine Stable-Version:** Das Repository enthält einen aktuellen **Entwicklungsstand** für **Kubuntu 26.04 LTS, KDE Plasma und Wayland**. Automatische GitHub-Prüfungen sind keine persönliche Freigabe des fertigen Programms. Starte mit **Kopien** deiner Medien und einem kurzen Testvideo.
+> [!IMPORTANT]
+> 🟠 **Entwicklungsstand – noch keine Stable-Freigabe.** Zielsystem: Kubuntu 26.04 LTS · KDE Plasma · Wayland. Automatische Tests ersetzen nicht die reale Endabnahme.
 
-> 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
+## 🔵 Was möchtest du machen?
+
+| Dein Ziel | Direkt zum passenden Abschnitt |
+| --- | --- |
+| 🟢 Zum ersten Mal installieren | [Installation mit einem Befehl](#installation-mit-einem-befehl) |
+| 🟢 Programm erneut öffnen | [Wiederstart](#wiederstart) |
+| 🔵 Ohne Git herunterladen | [ZIP-Download](#zip-download) |
+| 🟢 Mein erstes Video erstellen | [Schritt-für-Schritt-Anleitung](#erstes-video-erstellen) |
+| 🟡 Einstellungen verstehen | [Bedienung und Ansicht](#bedienung-und-ansicht) |
+| 🔴 Ein Problem beheben | [Fehlerhilfe](#wenn-etwas-nicht-klappt) |
+| 🟣 Entwickeln und testen | [Entwicklungsbereich](#für-entwicklung-und-prüfung) |
+
+**So funktioniert VideoBatch:** 🎵 Musik + 🖼️ Bilder oder Clips → ⚙️ Verarbeitung → 🎬 fertiges Video.
+
+> [!CAUTION]
+> 🔴 Verwende beim ersten Test ausschließlich Medienkopien und einen eigenen, leeren Ausgabeordner. Starte das Programm niemals mit `sudo`. Administratorrechte sind nur für die Systempaketinstallation vorgesehen.
+
+---
+
+## Installation mit einem Befehl
+
+![Installation](https://img.shields.io/badge/01-INSTALLATION-167D3D?style=for-the-badge)
+
+**Du brauchst:** Kubuntu 26.04, Internet für den Erstdownload, Python ab 3.11 und ausreichend freien Speicher.
+
+**So geht es:** Drücke `Strg+Alt+T`, kopiere den gesamten Befehlsblock über das Kopiersymbol, füge ihn mit `Strg+Umschalt+V` ins Terminal ein und drücke Enter.
+
+```bash
+(
+  set -e
+  ziel="$HOME/Programme/PROVOWARE_VIDEO_AUTOMATION_2026"
+  if [ -e "$ziel" ] || [ -L "$ziel" ]; then
+    printf '%s\n' "STOPP: Projektordner existiert bereits. Bitte Wiederstart verwenden."
+    exit 1
+  fi
+  printf '%s\n' "[1/5] Systempakete vorbereiten"
+  sudo apt update
+  sudo apt install git python3 python3-venv ffmpeg
+  printf '%s\n' "[2/5] Python-Version prüfen"
+  python3 -c 'import sys; sys.exit("Python 3.11 oder neuer erforderlich") if sys.version_info < (3,11) else None'
+  printf '%s\n' "[3/5] Projekt herunterladen"
+  mkdir -p "$HOME/Programme"
+  git clone https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026.git "$ziel"
+  printf '%s\n' "[4/5] Startdatei prüfen"
+  cd "$ziel"
+  test -f STARTEN.sh
+  printf '%s\n' "[5/5] VideoBatch starten"
+  bash ./STARTEN.sh
+)
+```
+
+| Anzeige | Was passiert? |
+| --- | --- |
+| 1/5 | Grundwerkzeuge installieren |
+| 2/5 | Python auf Mindestversion prüfen |
+| 3/5 | Projekt in deinem persönlichen Ordner speichern |
+| 4/5 | Startdatei kontrollieren |
+| 5/5 | Programm mit seinen eigenen Vorprüfungen starten |
+
+> [!NOTE]
+> Bei der Passwortabfrage bleiben die eingegebenen Zeichen unsichtbar. Das ist unter Linux normal. Die Installation stoppt bei einem Fehler; vorhandene Projektordner werden nicht überschrieben. Nach einem abgebrochenen Download kann ein unvollständiger Ordner zurückbleiben. Diesen nicht blind löschen.
+
+### Wiederstart
+
+![Wiederstart](https://img.shields.io/badge/02-WIEDERSTART-167D3D?style=for-the-badge)
+
+Bei Installation wie oben genügt künftig:
+
+```bash
+cd "$HOME/Programme/PROVOWARE_VIDEO_AUTOMATION_2026" && bash ./STARTEN.sh
+```
+
+### ZIP-Download
+
+![Alternative](https://img.shields.io/badge/03-ZIP_ALTERNATIVE-1756A9?style=for-the-badge)
+
+[**ZIP herunterladen (Entwicklungsstand)**](https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026/archive/refs/heads/main.zip)
+
+ZIP vollständig entpacken, den entpackten Projektordner öffnen, Rechtsklick → **Terminal hier öffnen** und dann:
+
+```bash
+bash ./STARTEN.sh
+```
+
+### Startmodi auf einen Blick
+
+| Modus | Befehl im Projektordner | Wirkung |
+| --- | --- | --- |
+| 🟢 Normal | `bash ./STARTEN.sh` | Vorprüfungen und Programmstart |
+| 🔵 Diagnose | `bash ./STARTEN.sh --check` | Nur prüfen, keine Reparatur und kein Programmstart |
+| 🟡 Ohne Reparatur | `bash ./STARTEN.sh --no-repair` | Start ohne automatische Installationen |
+| 🔵 Hilfe | `bash ./STARTEN.sh --help` | Verfügbare Optionen anzeigen |
+
+> [!TIP]
+> Bei einem offenen Update den normalen Sicherheitsstart verwenden. Keine parallele Aktualisierung während des Starts ausführen. Weitere Hilfe findest du unter [Fehlerhilfe](#wenn-etwas-nicht-klappt).
+
+---
+
+<details>
+<summary>Technischer Entwicklungsstand und offene Endabnahmen</summary>
 
 > Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integriert in b14f52c; reale Endabnahme noch offen.
 
@@ -14,8 +114,14 @@
 
 > Entwicklungsprüfung #346: MP4-Ausgaben werden ohne pauschale Mindestdateigröße anhand von Audio-/Videostreams, Dauer und im vollständigen Modus tatsächlicher Dekodierung bis zum bestätigten Ende geprüft. CI und reale Endabnahme bleiben Freigabebedingungen.
 
+</details>
+
 ### Inhaltsverzeichnis
 
+- [Installation mit einem Befehl](#installation-mit-einem-befehl)
+- [Wiederstart](#wiederstart)
+- [ZIP-Download](#zip-download)
+- [Startmodi](#startmodi-auf-einen-blick)
 - [Ebene 1 – Schnellstart zum Kopieren](#schnellstart)
 - [Ebene 2 – ausführliche Anleitung](#ebene-2-ausführliche-anleitung)
   - [Voraussetzungen und Download](#voraussetzungen-und-download)
@@ -36,36 +142,21 @@
 
 ## Schnellstart
 
-**Nur prüfen (ohne Programmstart, Reparatur oder Update-Rückfall):** `bash ./STARTEN.sh --check`. Hilfe: `bash ./STARTEN.sh --help`. Ein offenes Update wird gemeldet und bleibt unangetastet. Der externe Sicherheitsstarter ist für Wiederherstellung und normalen Start bestimmt, nicht für diesen Prüfmodus.
+**Ebene 1 · Du hast das Projekt bereits heruntergeladen?**
 
-**Ohne automatische Installationen starten:** `bash ./STARTEN.sh --no-repair`. Nur vorhandene, verifizierte Qt-Laufzeit verwenden; kein apt-/pip-Reparaturversuch, keine automatische Launcherpflege. Fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv. Bei offenem Update stattdessen den normalen Sicherheitsstart nutzen; keine parallele Aktualisierung während des Starts. Startfehler liefern, soweit erkennbar, einen konkreten Hinweis aus dem eigenen Startprotokoll.
+Öffne den Projektordner im Dateimanager. Rechtsklick → **Terminal hier öffnen**. Kopiere diesen Block:
 
-**Ebene 1 · Zum direkten Kopieren.** Öffne zuerst den **vollständig entpackten Projektordner** im Dateimanager. Klicke dort mit der rechten Maustaste und wähle **„Terminal hier öffnen“** (Bezeichnung kann abweichen). Führe die Befehle einzeln aus. **Für den normalen Start genügen die Schritte 1–3.**
+```bash
+ls -l STARTEN.sh && python3 --version && bash ./STARTEN.sh
+```
 
-1. **Ordner prüfen** · Pflicht. Dieser Befehl zeigt die Startdatei an:
-   ```bash
-   ls -l STARTEN.sh
-   ```
-2. **Python prüfen** · Pflicht. Die angezeigte Python-Version muss mindestens **3.11** sein:
-   ```bash
-   python3 --version
-   ```
-3. **Programm starten** · Pflicht. Dieser Befehl startet die echten Vorprüfungen und danach die Oberfläche:
-   ```bash
-   bash ./STARTEN.sh
-   ```
-4. **Anleitung prüfen** · Optional, für Entwicklungsprüfungen. Dieser Befehl kontrolliert die Dokumentation:
-   ```bash
-   bash ./scripts/dev/test.sh --docs
-   ```
-5. **Kernfunktionen prüfen** · Optional, für Entwicklungsprüfungen. Dieser Befehl benötigt zusätzliche vorbereitete Prüfwerkzeuge:
-   ```bash
-   bash ./scripts/dev/test.sh --core
-   ```
+Python muss mindestens Version 3.11 haben. Der Starter führt seine eigenen Vorprüfungen durch.
 
-🟡 **Laien-Tipp:** Wenn Schritt 1 „Datei nicht gefunden“ meldet, bist du sehr wahrscheinlich im falschen Ordner oder das ZIP ist nicht vollständig entpackt. **Nicht** wahllos weitere Befehle ausführen. Die letzten beiden Befehle sind **keine Voraussetzung**, um ein Video zu erstellen.
+> [!WARNING]
+> Fehlt STARTEN.sh, prüfe zuerst den Ordner und die vollständige Entpackung. Nicht mit Administratorrechten starten.
 
-🔵 **Download ohne Terminal:** Auf GitHub **Code → Download ZIP** wählen, anschließend das ZIP in einen eigenen Ordner entpacken. Das ZIP vom Hauptzweig ist **keine Stable-Freigabe**.
+Für die Neuinstallation siehe [Installation](#installation-mit-einem-befehl). Die [Startmodi](#startmodi-auf-einen-blick) erklären Diagnose und Start ohne Reparatur. Im Diagnosemodus bleibt ein offenes Update unangetastet. Ohne Reparatur werden nur vorhandene, verifizierte Qt-Komponenten verwendet; fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv; keine automatische Launcherpflege. Entwicklungstests stehen separat unter [Für Entwicklung und Prüfung](#für-entwicklung-und-prüfung).
+
 
 ---
 
@@ -85,7 +176,7 @@ Dieser Bereich erklärt die Arbeitsschritte mit **Ziel, Voraussetzung, Durchfüh
 
 **Erwartetes Ergebnis:** Die VideoBatch-Oberfläche öffnet sich. Wenn benötigte Bestandteile fehlen, erscheint eine Startmeldung. Folge der dort beschriebenen Lösung und lies die [Installationsanleitung](docs/start/AUTOINSTALLATION_save_.md). **Keine pauschalen Rootrechte oder globalen Dateiberechtigungen vergeben.**
 
-**Alternative für Entwickler mit Git:** Nur wenn Git installiert ist und eine Internetverbindung besteht, kannst du den Quellcode so herunterladen:
+**Alternative mit Git:** Wenn Git bereits installiert ist, kannst du den Quellcode auch einzeln herunterladen:
 ```bash
 git clone https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026.git
 ```
@@ -121,6 +212,9 @@ Die Arbeitsseiten heißen **„1 · Dateien“**, **„2 · Ausgabe“**, **„3
 
 ### Ergebnis und Darstellung nach der Oberflächenkorrektur
 
+<details>
+<summary>🟣 Technische Oberflächen-Nachweise anzeigen</summary>
+
 - Nach Erfolg, Teilfehler, Abbruch oder fehlgeschlagenem Start bleiben Abschlussstatus und Lösungshinweis sichtbar. Neue Quelldateien, ein anderes Ausgabeziel oder eine neue Startprüfung beginnen wieder den nächsten Arbeitsschritt.
 - **Schrift** und die Größenanzeige unter **Einstellungen** steuern denselben gespeicherten Wert von **80 bis 200 %**. Auch 175 und 200 % bleiben nach einem Neustart erhalten.
 - Alle vier Farbthemen verwenden gemeinsame Farbrollen: Hauptaktion, Fehler, Hinweise und Tastaturfokus bleiben unterscheidbar. Unbekannte Zustände werden neutral angezeigt.
@@ -128,6 +222,8 @@ Die Arbeitsseiten heißen **„1 · Dateien“**, **„2 · Ausgabe“**, **„3
 - **Produktionsstart (#254, Entwicklungsänderung):** Bei großen Schriften richtet sich die Beschriftung des vorhandenen Startknopfs nach seiner realen Qt-Textfläche. Die Kurzfassung erhält Prüfen und Starten, die vollständige Bezeichnung steht im Tooltip. PR #329 ist mit 15/15 PR- und 8/8 Main-Checks integriert; alle 42 Startbeschriftungen passen, beide bekannten Fehler sind im direkten Bildvergleich behoben.
 - **Kompakter Kopf (#254, Entwicklungsänderung):** Bei kleinen Fenstern und 175–200 % Schriftgröße sollen Menü und Schriftwahl weniger vertikalen Raum beanspruchen, ohne die Schrift zu verkleinern. Fortschritt, Start/Abbruch und Hinweise bleiben erhalten. PR #330 ist mit 15/15 PR- und 8/8 Main-Checks integriert; 42/42 Fälle und 126/126 Aufnahmen bestanden, bei 800×600/200 % 163 px Arbeitsraum (Mindestziel 155 px).
 - Die technische Prüfung verwendet echte Qt-Fenster mit künstlicher Bildschirmausgabe. Sie ersetzt weiterhin keine abschließende Kubuntu-/Wayland-Prüfung. Nachweise und bekannte alte Testprobleme stehen im [Oberflächen-Prüfbericht](docs/UI_AUDIT_20261102.md).
+
+</details>
 
 ### Projekt und Schnellnotizen
 
