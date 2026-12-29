@@ -3,13 +3,6 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 import random
-import os
-import selectors
-import signal
-import time
-import subprocess
-import sys
-import stat
 from typing import Iterable
 
 from .exif_metadata import read_exif_dates
@@ -32,71 +25,7 @@ def _capture_datetime(path: Path) -> datetime | None:
                 return datetime.strptime(tags.get(tag, ""), fmt)
             except ValueError:
                 continue
-    return _isolated_capture_datetime(path)
-
-
-_PILLOW_WORKER = """
-import resource
-import sys
-resource.setrlimit(resource.RLIMIT_AS, (256 * 1024**2, 256 * 1024**2))
-resource.setrlimit(resource.RLIMIT_CPU, (2, 3))
-resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-from PIL import Image
-from datetime import datetime
-import warnings
-warnings.simplefilter("error", Image.DecompressionBombWarning)
-try:
-    with Image.open(sys.argv[1]) as image:
-        exif = image.getexif()
-        for tag in (36867, 36868, 306):
-            value = str(exif.get(tag, "")).strip().replace(chr(0), "")
-            for fmt in ("%Y:%m:%d %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
-                try:
-                    print(datetime.strptime(value, fmt).isoformat())
-                    sys.exit(0)
-                except ValueError:
-                    continue
-except (OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-    pass
-"""
-
-
-def _isolated_capture_datetime(path: Path) -> datetime | None:
-    try:
-        if not stat.S_ISREG(path.stat().st_mode):
-            return None
-        with subprocess.Popen(
-            [sys.executable, "-I", "-c", _PILLOW_WORKER, str(path.absolute())],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, start_new_session=True,
-        ) as process:
-            deadline = time.monotonic() + 5
-            output = bytearray()
-            try:
-                assert process.stdout is not None
-                with selectors.DefaultSelector() as selector:
-                    selector.register(process.stdout, selectors.EVENT_READ)
-                    while True:
-                        remaining = deadline - time.monotonic()
-                        if remaining <= 0 or not selector.select(remaining):
-                            return None
-                        chunk = os.read(process.stdout.fileno(), 65 - len(output))
-                        if not chunk:
-                            break
-                        output.extend(chunk)
-                        if len(output) > 64:
-                            return None
-                if process.wait(timeout=max(0, deadline - time.monotonic())) != 0:
-                    return None
-                return datetime.fromisoformat(output.decode("ascii").strip())
-            finally:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait()
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
+    return None
 
 
 def capture_timestamp(path: Path) -> float:

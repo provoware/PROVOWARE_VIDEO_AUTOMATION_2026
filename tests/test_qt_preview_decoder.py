@@ -1,4 +1,5 @@
 from pathlib import Path
+from image_fixtures import inject_jpeg_exif
 
 import pytest
 
@@ -40,13 +41,11 @@ def test_native_preview_rejects_invalid_input(tmp_path: Path, monkeypatch, damag
 
 @pytest.mark.parametrize("orientation, expected", [(1, (128, 64)), (3, (128, 64)), (6, (48, 96)), (8, (48, 96))])
 def test_jpeg_exif_orientation(tmp_path, orientation, expected):
-    from PIL import Image
-
     path = tmp_path / "oriented.jpg"
-    source = Image.new("RGB", (320, 160), "red")
-    exif = source.getexif()
-    exif[274] = orientation
-    source.save(path, exif=exif)
+    source = QImage(320, 160, QImage.Format.Format_RGB32)
+    source.fill(0xffff0000)
+    assert source.save(str(path), "JPEG", 95)
+    inject_jpeg_exif(path, 274, orientation)
     image = preview.load_qt_preview_bitmap(path, max_width=128, max_height=96)
     assert (image.width(), image.height()) == expected
 
@@ -492,13 +491,12 @@ def test_validation_identity_tampering(tmp_path, replace):
 
 
 @pytest.mark.parametrize("format", ["JPEG", "PNG"])
-def test_isolated_qt_pillow_benchmark(tmp_path, format):
+def test_isolated_qt_decoder_benchmark(tmp_path, format):
     import json
     import os
     import random
     import subprocess
     import sys
-    from PIL import Image
     rng = random.Random(345)
     width, height = 1920, 1080
     data = bytearray(width * height * 3)
@@ -509,17 +507,14 @@ def test_isolated_qt_pillow_benchmark(tmp_path, format):
             data[i:i+3] = bytes(((x//8+noise)%256, (y//5+noise)%256,
                                  ((x^y)//4+noise)%256))
     source = tmp_path / ("detail.jpg" if format == "JPEG" else "detail.png")
-    Image.frombytes("RGB", (width,height), bytes(data)).save(source)
+    image = QImage(bytes(data), width, height, width*3, QImage.Format.Format_RGB888).copy()
+    assert image.save(str(source))
     worker = """
 import json, resource, sys, time
 from pathlib import Path
 from videobatch_fast import preview_service as s
-mode, source = sys.argv[1:]
-if mode == 'qt':
-    from PySide6.QtGui import QImageReader
-    decode = s.load_qt_preview_bitmap
-else:
-    decode = s.load_preview_bitmap
+source = sys.argv[1]
+decode = s.load_qt_preview_bitmap
 def rss():
     with open('/proc/self/status') as stream:
         return int(next(line for line in stream if line.startswith('VmRSS:')).split()[1])
@@ -529,14 +524,14 @@ cpu = time.process_time()
 image = decode(Path(source), max_width=320, max_height=240)
 elapsed = (time.perf_counter()-start)*1000
 cpu_ms = (time.process_time()-cpu)*1000
-size = [image.width(), image.height()] if mode == 'qt' else list(image.size)
-print(json.dumps(dict(mode=mode, size=size, wall_ms=elapsed, cpu_ms=cpu_ms,
+size = [image.width(), image.height()]
+print(json.dumps(dict(mode="qt", size=size, wall_ms=elapsed, cpu_ms=cpu_ms,
     baseline_rss_kib=baseline, peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
     final_rss_kib=rss())))
 """
     samples = []
-    for mode in ("qt", "pillow") * 3:
-        result = subprocess.run([sys.executable, "-c", worker, mode, str(source)],
+    for _ in range(3):
+        result = subprocess.run([sys.executable, "-c", worker, str(source)],
             capture_output=True, text=True, check=True, timeout=30,
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         sample = json.loads(result.stdout)
@@ -569,12 +564,8 @@ from videobatch_fast import qt_thumbnail_cache
 image = service.load_qt_preview_bitmap(Path(sys.argv[1]), max_width=320, max_height=240)
 assert (image.width(), image.height()) == (320,240)
 assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
-try:
-    service.load_preview_bitmap(Path(sys.argv[1]), max_width=320, max_height=240)
-except ImportError:
-    print('PILLOW_FREE_PREVIEW_IMPORT=PASS')
-else:
-    raise AssertionError('Import blocker did not work')
+assert not hasattr(service, 'load_preview_bitmap')
+print('PILLOW_FREE_PREVIEW_IMPORT=PASS')
 """
     result = subprocess.run([sys.executable, "-c", worker, str(source)],
         capture_output=True, text=True, timeout=30,
@@ -585,30 +576,32 @@ else:
 
 @pytest.mark.parametrize("orientation", range(1, 9))
 def test_exif_orientation_pixels(tmp_path, orientation):
-    from PIL import Image, ImageOps
     from videobatch_fast.preview_service import load_qt_preview_bitmap
     source = tmp_path / "orientation.jpg"
-    image = Image.new("RGB", (160, 96))
-    for box, color in [((0,0,80,48), (240,20,20)),
-                       ((80,0,160,48), (20,240,20)),
-                       ((0,48,80,96), (20,20,240)),
-                       ((80,48,160,96), (240,240,20))]:
-        image.paste(color, box)
-    exif = image.getexif()
-    exif[274] = orientation
-    image.save(source, exif=exif, quality=95, subsampling=0)
-    original = source.read_bytes()
-    with Image.open(source) as raw:
-        reference = ImageOps.exif_transpose(raw).convert("RGB")
-    actual = load_qt_preview_bitmap(source, max_width=320, max_height=240)
-    assert (actual.width(), actual.height()) == reference.size
-    for y in range(8, actual.height()-8, 8):
-        for x in range(8, actual.width()-8, 8):
-            color = actual.pixelColor(x,y)
-            expected = reference.getpixel((x,y))
-            assert max(abs(a-b) for a,b in zip(
-                (color.red(),color.green(),color.blue()), expected)) <= 8
-    assert source.read_bytes() == original
+    colors = [(240,20,20),(20,240,20),(20,20,240),(240,240,20)]
+    image = QImage(160,96,QImage.Format.Format_RGB32)
+    from PySide6.QtGui import QPainter,QColor
+    painter = QPainter(image)
+    try:
+        for i,color in enumerate(colors):
+            painter.fillRect((i%2)*80,(i//2)*48,80,48,QColor(*color))
+    finally:
+        painter.end()
+    assert image.save(str(source),"JPEG",95)
+    inject_jpeg_exif(source,274,orientation)
+    original=source.read_bytes()
+    actual=load_qt_preview_bitmap(source,max_width=320,max_height=240)
+    expected_size=(96,160) if orientation>=5 else (160,96)
+    assert (actual.width(),actual.height())==expected_size
+    # Independent EXIF orientation quadrant oracle (not the Qt transform itself).
+    arrangements={1:(0,1,2,3),2:(1,0,3,2),3:(3,2,1,0),4:(2,3,0,1),
+                  5:(0,2,1,3),6:(2,0,3,1),7:(3,1,2,0),8:(1,3,0,2)}
+    for i,expected in enumerate(arrangements[orientation]):
+        x=actual.width()*(1+2*(i%2))//4
+        y=actual.height()*(1+2*(i//2))//4
+        color=actual.pixelColor(x,y).getRgb()[:3]
+        assert max(abs(a-b) for a,b in zip(color,colors[expected]))<=8
+    assert source.read_bytes()==original
 
 
 def test_real_tk_selection_preview(tmp_path):

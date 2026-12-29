@@ -67,7 +67,7 @@ Diese Übersicht beschreibt das Basisprojekt für Laien, Tester und Entwickler. 
 
 ### Sinnvoll mitlieferbar
 
-- **Python-Pakete aus dem Lockfile:** `Pillow` für Bildprüfung und `cryptography` für Signaturen sind bereits feste Laufzeitabhängigkeiten.
+- **Python-Pakete aus dem Lockfile:** `PySide6` für Bildprüfung und `cryptography` für Signaturen sind bereits feste Laufzeitabhängigkeiten.
 - **Qualitätswerkzeuge als Wheelhouse:** Ruff, MyPy, Bandit und pip-audit können offline vorbereitet werden, müssen aber exakt zum Lockfile passen.
 - **Öffentliche Signaturschlüssel:** öffentliche Schlüssel dürfen mitgeliefert werden, private Schlüssel nicht.
 - **Deutsche Textkataloge:** Hilfen, Statusmeldungen und Dialogtexte können direkt im Projekt liegen.

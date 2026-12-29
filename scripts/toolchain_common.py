@@ -378,6 +378,9 @@ def verify_wheelhouse(
     errors.extend(_verify_manifest_header(manifest, root))
     identities, _declared, item_errors = _verify_wheel_items(wheelhouse, manifest)
     errors.extend(item_errors)
+    retired = {canonical(name) for name in contract.get("retired_distributions", [])}
+    for name in sorted({name for name, _version in identities} & retired):
+        errors.append(f"Ausgemustertes Toolchain-Paket: {name}")
     package_scope = "runtime" if scope == "runtime" else "all"
     for name, version in expected_packages(contract, package_scope).items():
         if (name, version) not in identities:

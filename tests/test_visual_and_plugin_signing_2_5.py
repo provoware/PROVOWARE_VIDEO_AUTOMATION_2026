@@ -9,12 +9,27 @@ from unittest.mock import patch
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from PIL import Image
+from image_fixtures import FIXTURES, write_rgb_png, write_solid_png
+from PySide6.QtGui import QImage
 
 from videobatch_fast.plugin_signing import quarantine_plugin, sign_plugin_directory, verify_plugin_signature
 from videobatch_fast.plugins import validate_plugin
 from videobatch_fast.registry import PROJECT_ROOT, load_json
 from videobatch_fast.visual_regression import compare_visual, validate_reference_palette, validate_semantic_colors
+
+
+ORACLE_DIR = FIXTURES / "legacy_visual_oracle"
+
+
+def _rgb(image: QImage) -> bytes:
+    rgb = image.convertToFormat(QImage.Format.Format_RGB888)
+    width, height, stride = rgb.width(), rgb.height(), rgb.bytesPerLine()
+    raw = bytes(rgb.constBits())
+    return b"".join(raw[y*stride:y*stride+width*3] for y in range(height))
+
+
+def _oracle():
+    return json.loads((ORACLE_DIR / "oracle.json").read_text())
 
 
 def trust_for(private: Ed25519PrivateKey) -> dict:
@@ -104,8 +119,8 @@ class VisualRegressionTests(unittest.TestCase):
         baseline = PROJECT_ROOT / "tests" / "baselines" / "dashboard_1280x720_100.png"
         with tempfile.TemporaryDirectory() as tmp:
             changed = Path(tmp) / "changed.png"
-            with Image.open(baseline) as image:
-                Image.new("RGB", image.size, "white").save(changed)
+            image=QImage(str(baseline))
+            write_solid_png(changed,(image.width(),image.height()),"white")
             result = compare_visual("changed", baseline, changed)
             self.assertFalse(result.passed)
 
@@ -119,25 +134,22 @@ class QtVisualParityTests(unittest.TestCase):
         from videobatch_fast.visual_regression import compare_visual
         with tempfile.TemporaryDirectory() as tmp:
             base, actual = Path(tmp)/"base.png", Path(tmp)/"actual.png"
-            Image.new("RGB", (101, 80), (0,0,0)).save(base)
+            write_solid_png(base,(101,80),(0,0,0))
             for delta, expected in [(19, True), (20, False)]:
-                Image.new("RGB", (101,80), (delta,)*3).save(actual)
+                write_solid_png(actual,(101,80),(delta,)*3)
                 result = compare_visual("threshold", base, actual)
                 self.assertAlmostEqual(result.mean_difference, delta/255)
                 self.assertEqual(result.passed, expected)
 
     def test_difference_pixels_and_padding(self):
-        from PIL import ImageChops
         from videobatch_fast.visual_regression import create_difference_image
         with tempfile.TemporaryDirectory() as tmp:
             base, actual, target = [Path(tmp)/name for name in ("base.png","actual.png","diff.png")]
-            Image.new("RGB", (101,80), (10,30,90)).save(base)
-            Image.new("RGB", (101,80), (30,20,180)).save(actual)
+            write_solid_png(base,(101,80),(10,30,90))
+            write_solid_png(actual,(101,80),(30,20,180))
             original = base.read_bytes(), actual.read_bytes()
             create_difference_image(base, actual, target)
-            with Image.open(base) as left, Image.open(actual) as right, Image.open(target) as diff:
-                expected = ImageChops.difference(left,right).point(lambda v:min(255,v*4))
-                self.assertEqual(diff.convert("RGB").tobytes(), expected.tobytes())
+            self.assertEqual(_rgb(QImage(str(target))),bytes((80,40,255))*(101*80))
             self.assertEqual((base.read_bytes(),actual.read_bytes()),original)
             with self.assertRaises(ValueError):
                 create_difference_image(base, actual, base)
@@ -147,7 +159,7 @@ class QtVisualParityTests(unittest.TestCase):
         from videobatch_fast.visual_regression import create_difference_image
         with tempfile.TemporaryDirectory() as tmp:
             base, actual, target = [Path(tmp)/name for name in ("base.png","actual.png","diff.png")]
-            Image.new("RGB", (100,80)).save(base)
+            write_solid_png(base,(100,80))
             actual.write_bytes(b"not an image")
             self.assertFalse(compare_visual("corrupt",base,actual).passed)
             self.assertTrue(validate_semantic_colors(actual))
@@ -157,20 +169,23 @@ class QtVisualParityTests(unittest.TestCase):
             self.assertFalse(target.exists())
 
     def test_baseline_metric_parity(self):
-        from PIL import ImageChops, ImageStat
+        import hashlib
         from videobatch_fast.visual_regression import compare_visual
-        registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
+        registry=load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
+        oracle=_oracle()["scenarios"]
+        table=bytes(min(255,v+10) for v in range(256))
         with tempfile.TemporaryDirectory() as tmp:
-            actual = Path(tmp)/"actual.png"
+            actual=Path(tmp)/"actual.png"
             for scenario in registry["scenarios"]:
-                baseline = PROJECT_ROOT/"tests"/"baselines"/(scenario["id"]+".png")
-                with self.subTest(scenario=scenario["id"]), Image.open(baseline) as source:
-                    rgb = source.convert("RGB")
-                    changed = rgb.point(lambda v:min(255,v+10))
-                    changed.save(actual)
-                    mean = sum(ImageStat.Stat(ImageChops.difference(rgb,changed)).mean)/765
-                    result = compare_visual(scenario["id"],baseline,actual)
-                    self.assertAlmostEqual(result.mean_difference,mean,places=7)
+                name=scenario["id"]
+                baseline=PROJECT_ROOT/"tests"/"baselines"/(name+".png")
+                with self.subTest(scenario=name):
+                    reference=oracle[name]
+                    self.assertEqual(hashlib.sha256(baseline.read_bytes()).hexdigest(),reference["baseline_sha256"])
+                    source=QImage(str(baseline))
+                    write_rgb_png(actual,(source.width(),source.height()),_rgb(source).translate(table))
+                    result=compare_visual(name,baseline,actual)
+                    self.assertAlmostEqual(result.mean_difference,reference["plus10_mean"],places=7)
                     self.assertTrue(result.passed)
 
     def test_visual_module_without_pillow(self):
@@ -197,93 +212,76 @@ assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
 
     def test_hash_boundary_exact_grid(self):
         from videobatch_fast.visual_regression import compare_visual
-        # At native hash dimensions the interpolation is not involved.
         with tempfile.TemporaryDirectory() as tmp:
-            base, actual = Path(tmp)/"base.png", Path(tmp)/"actual.png"
-            Image.new("RGB",(9,8),(128,128,128)).save(base)
+            base,actual=Path(tmp)/"base.png",Path(tmp)/"actual.png"
+            write_solid_png(base,(9,8),(128,128,128))
             for distance in (23,24,25):
-                image = Image.new("RGB",(9,8))
+                pixels=bytearray()
                 for y in range(8):
-                    value = 128
+                    value=128
                     for x in range(9):
-                        image.putpixel((x,y),(value,)*3)
-                        value -= int(y*8+x < distance)
-                image.save(actual)
-                result = compare_visual("hash-boundary",base,actual)
+                        pixels.extend((value,)*3)
+                        value-=int(y*8+x<distance)
+                write_rgb_png(actual,(9,8),bytes(pixels))
+                result=compare_visual("hash-boundary",base,actual)
                 self.assertEqual(result.dhash_distance,distance)
-                self.assertEqual(result.passed,distance <= 24)
+                self.assertEqual(result.passed,distance<=24)
 
     def test_resampled_decision_parity(self):
-        from PIL import ImageChops, ImageStat
+        import hashlib
         from videobatch_fast.visual_regression import compare_visual
-        def hash_value(image):
-            pixels = list(image.convert("L").resize((9,8),Image.Resampling.LANCZOS).get_flattened_data())
-            return sum(int(pixels[y*9+x]>pixels[y*9+x+1]) << (63-y*8-x)
-                       for y in range(8) for x in range(8))
-        registry = load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
-        policy = registry["policy"]
-        mismatches = []
-        hash_mismatches = []
+        registry=load_json("registries/VISUAL_REGRESSION_REGISTRY.json")
+        oracle=_oracle()["scenarios"]
+        table=bytes(min(255,v+19) for v in range(256))
         with tempfile.TemporaryDirectory() as tmp:
-            actual = Path(tmp)/"actual.png"
+            actual=Path(tmp)/"actual.png"
             for scenario in registry["scenarios"]:
-                baseline = PROJECT_ROOT/"tests"/"baselines"/(scenario["id"]+".png")
-                with Image.open(baseline) as source:
-                    rgb = source.convert("RGB")
+                name=scenario["id"]
+                baseline=PROJECT_ROOT/"tests"/"baselines"/(name+".png")
+                row=oracle[name]
+                self.assertEqual(hashlib.sha256(baseline.read_bytes()).hexdigest(),row["baseline_sha256"])
+                source=QImage(str(baseline))
                 for mode in ("resize","mirror","contrast"):
-                    if mode == "resize":
-                        changed = rgb.resize((rgb.width//2,rgb.height//2),Image.Resampling.LANCZOS)
-                    elif mode == "mirror":
-                        changed = rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                    else:
-                        changed = rgb.point(lambda v:min(255,v+19))
-                    changed.save(actual)
-                    restored = changed.resize(rgb.size,Image.Resampling.LANCZOS) if changed.size != rgb.size else changed
-                    mean = sum(ImageStat.Stat(ImageChops.difference(rgb,restored)).mean)/765
-                    distance = (hash_value(rgb)^hash_value(changed)).bit_count()
-                    expected = mean <= policy["maximum_mean_difference"] and distance <= policy["maximum_dhash_distance"]
-                    result = compare_visual(scenario["id"],baseline,actual)
-                    print("VISUAL_PARITY",scenario["id"],mode,mean,distance,result.mean_difference,result.dhash_distance,expected,result.passed)
-                    if distance != result.dhash_distance:
-                        hash_mismatches.append((scenario["id"],mode,distance,result.dhash_distance))
-                    if expected != result.passed:
-                        mismatches.append((scenario["id"],mode,expected,result.passed))
-            self.assertEqual(mismatches,[])
-            self.assertEqual(hash_mismatches,[])
-
+                    with self.subTest(scenario=name,mode=mode):
+                        if mode=="resize":
+                            candidate=ORACLE_DIR/(name+".png")
+                        else:
+                            pixels=_rgb(source.mirrored(True,False)) if mode=="mirror" else _rgb(source).translate(table)
+                            write_rgb_png(actual,(source.width(),source.height()),pixels)
+                            candidate=actual
+                        expected=row["modes"][mode]
+                        self.assertEqual(hashlib.sha256(_rgb(QImage(str(candidate)))).hexdigest(),expected["rgb_sha256"])
+                        result=compare_visual(name,baseline,candidate)
+                        print("VISUAL_PARITY",name,mode,expected["mean"],expected["dhash_distance"],result.mean_difference,result.dhash_distance,expected["passed"],result.passed)
+                        self.assertEqual(result.dhash_distance,expected["dhash_distance"])
+                        self.assertEqual(result.passed,expected["passed"])
 
     def test_hash_luminance_and_lanczos_reference(self):
         import random
-        from PySide6.QtGui import QImage
         from videobatch_fast.visual_regression import _legacy_hash_pixels
-        rng = random.Random(345)
+        rng=random.Random(345)
+        references=_oracle()["luminance"]
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)/"fixture.png"
+            path=Path(tmp)/"fixture.png"
             for width,height in ((9,8),(3,5),(101,79),(640,360),(9,53),(41,8)):
                 with self.subTest(width=width,height=height):
-                    image = Image.frombytes("RGB",(width,height),
-                                           rng.randbytes(width*height*3))
-                    image.save(path)
-                    expected = image.convert("L").resize((9,8),Image.Resampling.LANCZOS).tobytes()
-                    actual = _legacy_hash_pixels(QImage(str(path)),9,8)
-                    self.assertEqual(actual,expected)
-
+                    write_rgb_png(path,(width,height),rng.randbytes(width*height*3))
+                    expected=bytes.fromhex(references[f"{width}x{height}"])
+                    self.assertEqual(_legacy_hash_pixels(QImage(str(path)),9,8),expected)
 
     def test_hash_cache_content_identity(self):
-        from PySide6.QtGui import QImage
         from videobatch_fast import visual_regression as visual
-        from PIL import ImageOps
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)/"source.png"
-            original = Image.new("RGB",(101,79))
-            original.putdata([(x*2,x*2,x*2) for y in range(79) for x in range(101)])
-            original.save(path)
+            path=Path(tmp)/"source.png"
+            pixels=bytes(v for _ in range(79) for x in range(101) for v in (x*2,)*3)
+            write_rgb_png(path,(101,79),pixels)
+            original=QImage(str(path))
             visual._HASH_CACHE.clear()
             with patch.object(visual,"_hash_pixels_rgb",wraps=visual._hash_pixels_rgb) as compute:
-                first = visual._dhash(QImage(str(path)))
+                first=visual._dhash(QImage(str(path)))
                 self.assertEqual(visual._dhash(QImage(str(path))),first)
                 self.assertEqual(compute.call_count,1)
-                ImageOps.mirror(original).save(path)
+                self.assertTrue(original.mirrored(True,False).save(str(path)))
                 self.assertNotEqual(visual._dhash(QImage(str(path))),first)
                 self.assertEqual(compute.call_count,2)
 

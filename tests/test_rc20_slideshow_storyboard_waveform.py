@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 
-from PIL import Image
+from image_fixtures import write_solid_png
 
 from videobatch_fast.audio_waveform import SceneMarker, analyze_audio, scene_change_points
 from videobatch_fast.command_builder import build_command
@@ -22,7 +22,7 @@ from videobatch_fast.slideshow_sequence import (
 def test_ordering_is_deterministic_and_respects_anchors(tmp_path: Path) -> None:
     paths = [tmp_path / name for name in ("c.png", "a.png", "b.png", "z.png")]
     for path in paths:
-        Image.new("RGB", (20, 20), "white").save(path)
+        write_solid_png(path, (20, 20), "white")
     ordered = order_images(paths, ORDER_ALPHABETICAL, start_image=paths[2], end_image=paths[3])
     assert ordered[0] == paths[2]
     assert ordered[-1] == paths[3]
@@ -92,7 +92,7 @@ def test_waveform_analysis_and_scene_synced_real_render(tmp_path: Path) -> None:
     images = []
     for index, color in enumerate(("red", "green", "blue")):
         path = tmp_path / f"image-{index}.png"
-        Image.new("RGB", (320, 180), color).save(path)
+        write_solid_png(path, (320, 180), color)
         images.append(path)
     options = BatchOptions(
         output_dir=tmp_path,

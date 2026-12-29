@@ -20,7 +20,6 @@ import toolchain_common as common  # noqa: E402
 RUNTIME = {
     "cffi": "2.0.0",
     "cryptography": "50.0.0",
-    "pillow": "12.3.0",
     "pyside6": "6.11.2",
     "pyside6-addons": "6.11.2",
     "pyside6-essentials": "6.11.2",

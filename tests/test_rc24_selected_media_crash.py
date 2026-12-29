@@ -6,10 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image
+from image_fixtures import write_solid_png
 
 from videobatch_fast.app_events import AppEvent
-from videobatch_fast.preview_service import PreviewError, load_preview_bitmap
+from videobatch_fast.preview_service import PreviewError, load_qt_preview_bitmap
 from gui_test_support import legacy_tk_gui_available
 
 from videobatch_fast.selection_preview_controller import (
@@ -47,7 +47,7 @@ def test_resolve_tree_selection_prefers_clicked_focus() -> None:
 def test_selection_preview_controller_serializes_and_coalesces(tmp_path: Path) -> None:
     paths = [tmp_path / f"image-{index}.png" for index in range(8)]
     for path in paths:
-        Image.new("RGB", (48, 32), (20, 60, 120)).save(path)
+        write_solid_png(path, (48, 32), (20, 60, 120))
 
     events: list[AppEvent] = []
     active = 0
@@ -109,7 +109,7 @@ def test_selection_preview_controller_drops_stale_failure(tmp_path: Path) -> Non
     broken = tmp_path / "broken.png"
     valid = tmp_path / "valid.png"
     broken.write_bytes(b"broken")
-    Image.new("RGB", (20, 20), "white").save(valid)
+    write_solid_png(valid, (20, 20), "white")
     events: list[AppEvent] = []
     started = threading.Event()
     release = threading.Event()
@@ -148,17 +148,17 @@ def test_selection_preview_controller_drops_stale_failure(tmp_path: Path) -> Non
     assert controller.shutdown()
 
 
-def test_load_preview_bitmap_rejects_broken_and_huge_inputs(tmp_path: Path) -> None:
+def test_load_qt_preview_bitmap_rejects_broken_and_huge_inputs(tmp_path: Path) -> None:
     valid = tmp_path / "valid.png"
-    Image.new("RGB", (640, 360), "white").save(valid)
-    image = load_preview_bitmap(valid, max_width=320, max_height=240)
-    assert image.width <= 320
-    assert image.height <= 240
+    write_solid_png(valid, (640, 360), "white")
+    image = load_qt_preview_bitmap(valid, max_width=320, max_height=240)
+    assert image.width() <= 320
+    assert image.height() <= 240
 
     broken = tmp_path / "broken.png"
     broken.write_bytes(b"not-a-png")
     with pytest.raises(PreviewError):
-        load_preview_bitmap(broken, max_width=320, max_height=240)
+        load_qt_preview_bitmap(broken, max_width=320, max_height=240)
 
 
 @pytest.mark.skipif(not legacy_tk_gui_available(), reason="reachable legacy Tk/X display required")
@@ -186,7 +186,7 @@ def test_main_selected_media_list_rapid_clicks_remain_stable(
     images: list[Path] = []
     for index in range(6):
         path = tmp_path / f"selected-{index}.png"
-        Image.new("RGB", (320 + index, 180), (30 * index, 70, 150)).save(path)
+        write_solid_png(path, (320 + index, 180), (30 * index, 70, 150))
         images.append(path)
 
     root = Tk()

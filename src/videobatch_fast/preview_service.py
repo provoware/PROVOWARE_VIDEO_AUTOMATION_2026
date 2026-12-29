@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Iterator
 
 if TYPE_CHECKING:
     from PySide6.QtGui import QImage
-    from PIL import Image
 
 from .paths import cache_dir
 from .bounded_process import run_bounded
@@ -410,33 +409,6 @@ def build_preview(source: Path, width: int = 1280) -> Path:
 
 MAX_PREVIEW_FILE_BYTES = 64 * 1024 * 1024
 MAX_PREVIEW_PIXELS = 24_000_000
-
-
-def load_preview_bitmap(
-    preview_path: Path,
-    *,
-    max_width: int,
-    max_height: int,
-) -> Image.Image:
-    """Legacy compatibility and benchmark interface; import Pillow only on demand."""
-    from PIL import Image, UnidentifiedImageError
-    path = Path(preview_path)
-    try:
-        size = path.stat().st_size
-    except OSError as exc:
-        raise PreviewError("Vorschaudatei ist nicht mehr erreichbar.") from exc
-    if size <= 0 or size > MAX_PREVIEW_FILE_BYTES:
-        raise PreviewError("Vorschaudatei besitzt eine unzulässige Größe.")
-    try:
-        with Image.open(path) as source:
-            width, height = source.size
-            if width <= 0 or height <= 0 or width * height > MAX_PREVIEW_PIXELS:
-                raise PreviewError("Vorschaubild überschreitet die sichere Pixelgrenze.")
-            image = source.convert("RGBA")
-            image.thumbnail((max(64, int(max_width)), max(64, int(max_height))))
-            return image.copy()
-    except (OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
-        raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.") from exc
 
 
 class PreviewLimitError(PreviewError):

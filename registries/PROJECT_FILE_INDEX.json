@@ -1,7 +1,7 @@
 {
   "directories": [
     {
-      "file_count_recursive": 684,
+      "file_count_recursive": 707,
       "path": "."
     },
     {
@@ -169,12 +169,20 @@
       "path": "src/videobatch_fast"
     },
     {
-      "file_count_recursive": 160,
+      "file_count_recursive": 183,
       "path": "tests"
     },
     {
       "file_count_recursive": 18,
       "path": "tests/baselines"
+    },
+    {
+      "file_count_recursive": 22,
+      "path": "tests/fixtures"
+    },
+    {
+      "file_count_recursive": 20,
+      "path": "tests/fixtures/legacy_visual_oracle"
     },
     {
       "file_count_recursive": 7,
@@ -189,7 +197,7 @@
       "path": "visual_inspection"
     }
   ],
-  "file_count": 684,
+  "file_count": 707,
   "files": [
     {
       "blob_sha1": "2d03e169a3b5388838745e9ae92de4d88b340b72",
@@ -276,7 +284,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "669b9774427d626124aea12692c50de337cc7976",
+      "blob_sha1": "88c9ae3e371ebe648c31504f965e0d79efcc73a6",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -325,14 +333,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "a4734499ebc39de23a47a7029d98648aee89d867",
+      "blob_sha1": "fa4f06afbb42f74a2b037f25a91c86ac27989c92",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "9b6c68735c443f2f38f97c8ed487bdc97dde9025",
+      "blob_sha1": "d3a298db2bd62485189c44b8181148396a0e8cf1",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -409,7 +417,7 @@
       "path": "config/contracts/STARTUP_CONTRACT.json"
     },
     {
-      "blob_sha1": "da7b6c43371cb3084d8991a09599f94017cedf3e",
+      "blob_sha1": "b73f57d681e09cc4deebb784483ccca0a54dd868",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -437,14 +445,14 @@
       "path": "config/requirements/requirements-quality.lock"
     },
     {
-      "blob_sha1": "4a9f6002e72b3eb85cca28a374782be3f5330360",
+      "blob_sha1": "cc8d52164e7c48ef2981cac07343d83c41d2e0cb",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
       "path": "config/requirements/requirements-toolchain.lock"
     },
     {
-      "blob_sha1": "08ed1713ffc528d4e98f3b0ba5a8366eef059787",
+      "blob_sha1": "4ea3d4db52b4b758414e25b0b1b16152406125cd",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -836,7 +844,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "16b35d8e499efee2db5057c59f5f3c6e1c0fb154",
+      "blob_sha1": "12d961d69ebf67dd267a5a3befaa11f995d1c93a",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -1648,7 +1656,7 @@
       "path": "docs/reference/BEST_PRACTICES.md"
     },
     {
-      "blob_sha1": "44adb7f3b4c0af9c0c26f9ccf32866122b14445d",
+      "blob_sha1": "753f0f908306551723f8d04e4abbde90106a9444",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -1704,7 +1712,7 @@
       "path": "docs/start/AUTOINSTALLATION_save_.md"
     },
     {
-      "blob_sha1": "c0feec0f8431cfc6c5024fca7a65631c016f5025",
+      "blob_sha1": "b4019d2992096b8a52bf0e993d9ac247ce92cd7e",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -1718,7 +1726,7 @@
       "path": "docs/start/START_HIER_save_.md"
     },
     {
-      "blob_sha1": "3ee0b10676fe12890651222175dbf82c404929be",
+      "blob_sha1": "3307dc851187a72c19effdd26db86316fccd63c4",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -1998,7 +2006,7 @@
       "path": "scripts/acceptance/KUBUNTU_26_04_QT_ABNAHME.sh"
     },
     {
-      "blob_sha1": "acca77852682c02d0498194c833c5cd54c23a017",
+      "blob_sha1": "316507525f396ba9f6ae7ae22ad9c2aaf4acf3cc",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2033,7 +2041,7 @@
       "path": "scripts/benchmark_media_index.py"
     },
     {
-      "blob_sha1": "db61f4eb18880bfff07de04521981660db1d0f1c",
+      "blob_sha1": "d4512d158ae17c54485a55c3227a959043588948",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2068,7 +2076,7 @@
       "path": "scripts/build_multipart_installer.py"
     },
     {
-      "blob_sha1": "b777ed30309d84f3e6504a2bcb6b46efc24dd2a3",
+      "blob_sha1": "71c8236245b3c4e5dcd3b0f02e211e68f11dd108",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2509,14 +2517,14 @@
       "path": "scripts/test_workspace_layout_profiles_gui.py"
     },
     {
-      "blob_sha1": "de138707a5a055cc321eb56a148d3945880a1fa0",
+      "blob_sha1": "0ff4061343b43f2ae5c86ced45405fbfba9a2088",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
       "path": "scripts/toolchain.py"
     },
     {
-      "blob_sha1": "2c280334f9c6c17aa5e7808f9249ae116e3d33a3",
+      "blob_sha1": "854a2ffe9877d409cfef77dddb02e07d504d00a8",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2971,7 +2979,7 @@
       "path": "src/videobatch_fast/event_registry.py"
     },
     {
-      "blob_sha1": "60bf92a0c8560691b67ddb68416376ca8409db98",
+      "blob_sha1": "11b361cb3bcef27dede0fe718959284837b245c7",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3251,7 +3259,7 @@
       "path": "src/videobatch_fast/preparation_assistant.py"
     },
     {
-      "blob_sha1": "8e68d42cee988a915766ad61dc212d876d27447f",
+      "blob_sha1": "aa1538ec07dd2adcf90d4809146881d98eba697a",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3594,7 +3602,7 @@
       "path": "src/videobatch_fast/slideshow_editor.py"
     },
     {
-      "blob_sha1": "32da58ec1cdf2138801509e9363b63c2be7af08a",
+      "blob_sha1": "492a8fe878ffcbfe2f9724cee95a6f6e74df8fa2",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3965,6 +3973,160 @@
       "path": "tests/baselines/workspace_preview_1920x1080_100.png"
     },
     {
+      "blob_sha1": "7bfd2c266efd4168a8b67e1fe9d04a65be88b463",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/exif_reference.json"
+    },
+    {
+      "blob_sha1": "4de4a886bdd14284dc0a0eb9a5b1a0c923a09da6",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/README.md"
+    },
+    {
+      "blob_sha1": "4d0633ca681d05ad1b1d42ede6b7fc2ccd1825b6",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dashboard_1280x720_100.png"
+    },
+    {
+      "blob_sha1": "1476799d36211214369a36819958179ac3fc84cd",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dashboard_1366x768_100.png"
+    },
+    {
+      "blob_sha1": "854d476ade130dcd4d7e724e06fdbbd6b5236dc1",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dashboard_1920x1080_100.png"
+    },
+    {
+      "blob_sha1": "e6bf082c83c73565dfd52c251a545569309d5dd4",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dashboard_1920x1080_140.png"
+    },
+    {
+      "blob_sha1": "5142d524a2eb6e07b7ff5b3b172d68f5380a9a95",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_archive_760x600_100.png"
+    },
+    {
+      "blob_sha1": "c41a5a3733a612168e0252102410b71a9783f545",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_media_import_icons_1220x760_100.png"
+    },
+    {
+      "blob_sha1": "779d988336cccfcb903ddf3e1268abffe042e5a5",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_plugin_approval_manager_1180x700_100.png"
+    },
+    {
+      "blob_sha1": "4eec9c29a03820d264a0ec4153c35f78dc9fb1ad",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_plugin_permissions_860x740_100.png"
+    },
+    {
+      "blob_sha1": "7769bed63cfcff58f4b19f0cabe97c70593ca5b7",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_recovery_780x610_100.png"
+    },
+    {
+      "blob_sha1": "21c76716db4571336bc5fb1badd835e9e20f12ae",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_solution_actions_760x620_100.png"
+    },
+    {
+      "blob_sha1": "540ad73ea65bc65de659981f49659243df3abadf",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_update_assistant_780x620_100.png"
+    },
+    {
+      "blob_sha1": "e379151e050759bda9015085519d2dc5c94fe9c1",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/dialog_visual_approval_760x540_100.png"
+    },
+    {
+      "blob_sha1": "20a5d8e86537046e72557f4aacfd27de0c3cedb0",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/oracle.json"
+    },
+    {
+      "blob_sha1": "1bfb324a480016e7bc7b5cea15fe1b2a711b3167",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/workspace_debug_machine_1920x1080_100.png"
+    },
+    {
+      "blob_sha1": "588e130b661ece3ed73e8bc4bdbc7e76ff30c15b",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/workspace_files_1366x768_100.png"
+    },
+    {
+      "blob_sha1": "a55fad256443d14884bd9fa0e83e96027a9f730d",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/workspace_grid_1280x720_100.png"
+    },
+    {
+      "blob_sha1": "9a9d08a7879e53cd5f363746488cc06048747b93",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/workspace_monitor_1920x1080_140.png"
+    },
+    {
+      "blob_sha1": "f65d7366df142ebc0d40e46213d2bdafdacbdd8d",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/workspace_playlist_1366x768_100.png"
+    },
+    {
+      "blob_sha1": "1f770b892958346e1d0e6ed4ef87e8934ce153ca",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/legacy_visual_oracle/workspace_preview_1920x1080_100.png"
+    },
+    {
+      "blob_sha1": "91551cb104397cc05e7938015bab4fa4b940806b",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/fixtures/plain_8x8_jpeg.txt"
+    },
+    {
       "blob_sha1": "3e11609c0500bf50b09bc55c9c18c9e83e0f7ccc",
       "category": "tests",
       "lifecycle": "development",
@@ -4019,6 +4181,13 @@
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/gui_test_support.py"
+    },
+    {
+      "blob_sha1": "2879bf21a656de0e054f4f74de3e4e752ec29f0f",
+      "category": "tests",
+      "lifecycle": "development",
+      "mode": "100644",
+      "path": "tests/image_fixtures.py"
     },
     {
       "blob_sha1": "7037b11654c1f839bc823de59feebecd18b0e392",
@@ -4154,7 +4323,7 @@
       "path": "tests/test_compact_responsive_ui_contract.py"
     },
     {
-      "blob_sha1": "2423419f9990f806c340aa8b711caa5db0d67400",
+      "blob_sha1": "cd0886a84413aea2c8e3fdd551d8eb5e8f3005b2",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4238,7 +4407,7 @@
       "path": "tests/test_event_registry.py"
     },
     {
-      "blob_sha1": "01cab8a65f6874287e7c083781fd6b8c0a498522",
+      "blob_sha1": "3fa5a23a14879dcb189e54f050713646d2024097",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4518,7 +4687,7 @@
       "path": "tests/test_qt_phase3_contract.py"
     },
     {
-      "blob_sha1": "432d142ada7b025ffd52b189c3a8326a21848af2",
+      "blob_sha1": "48b1065723fc557222414fcd0178d5cbe44e683d",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4595,7 +4764,7 @@
       "path": "tests/test_quality_toolchain_contract.py"
     },
     {
-      "blob_sha1": "a189295dcd0a36fb4334771d237f73b2392510a1",
+      "blob_sha1": "fcb6c2cad4aa72906cc73b27cba2cb3b8f825246",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4637,21 +4806,21 @@
       "path": "tests/test_rc18_tabs_permissions_media.py"
     },
     {
-      "blob_sha1": "ce11f0ccdad72650f924b6bd09ed9b9808600331",
+      "blob_sha1": "eaa776243e294c69bdd769094ce64259e51f7d66",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/test_rc19_visibility_zoom_slideshow.py"
     },
     {
-      "blob_sha1": "0557eb90a091f4dce3a7171d620ca63bd4cf4cf1",
+      "blob_sha1": "d787d7b7392aab22259aaf9fdf81169ee36519e2",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/test_rc20_slideshow_editor_gui.py"
     },
     {
-      "blob_sha1": "3ace8ceb0696d99768be5e7b2df82dff238d9f10",
+      "blob_sha1": "82af61b921a1a8bc979fd6a7c4dad7e1660224ed",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4672,14 +4841,14 @@
       "path": "tests/test_rc22_responsive_workflow.py"
     },
     {
-      "blob_sha1": "da865bad39c74ee86b5a4cf49043313b59ee0cdb",
+      "blob_sha1": "8442042c1094d83afe19dcba2883ca9312e87bbf",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/test_rc23_media_stability_design.py"
     },
     {
-      "blob_sha1": "a208bfba7d9cb4bd267cb29255cefc6b0919e8e3",
+      "blob_sha1": "cd6d26def0735eb95dcd45d128d4eae77b3c342b",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4693,7 +4862,7 @@
       "path": "tests/test_real_ffmpeg.py"
     },
     {
-      "blob_sha1": "5795fc568a40d396c2755010b903a79c8be60071",
+      "blob_sha1": "eb3f85c1de22054ba3908d5e9710ca81ba6e11fd",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4889,7 +5058,7 @@
       "path": "tests/test_ui_ready_handshake_contract.py"
     },
     {
-      "blob_sha1": "9ef19cedcd0420bc63ba229427dd6637d2c6a41c",
+      "blob_sha1": "15f51fb397e55eca07daeaacf1f78dd82761fde0",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4938,7 +5107,7 @@
       "path": "tests/test_version_contract_2_8_3_rc7.py"
     },
     {
-      "blob_sha1": "fd76f76eac5d8e5fb40279eb20f2c12aac1b5233",
+      "blob_sha1": "35fe9b2397216b17946e969d195a9440ff3c2a8d",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PIL import Image
+from image_fixtures import write_solid_png
 
 from videobatch_fast.command_builder import build_command
 from videobatch_fast.models import BatchOptions, MediaInfo, PairJob
@@ -45,8 +45,8 @@ def _inputs(tmp_path: Path) -> tuple[Path, Path, Path]:
     image1 = tmp_path / "first.png"
     image2 = tmp_path / "second.png"
     _audio(audio)
-    Image.new("RGB", (160, 90), (10, 100, 170)).save(image1)
-    Image.new("RGB", (160, 90), (180, 55, 95)).save(image2)
+    write_solid_png(image1, (160, 90), (10, 100, 170))
+    write_solid_png(image2, (160, 90), (180, 55, 95))
     return audio, image1, image2
 
 
