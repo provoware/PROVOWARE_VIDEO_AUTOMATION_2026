@@ -404,7 +404,7 @@ def load_qt_preview_bitmap(
 ) -> QImage:
     """Decode a bounded preview for the native Qt frontend without Pillow."""
     from PySide6.QtCore import QSize, Qt
-    from PySide6.QtGui import QImageReader
+    from PySide6.QtGui import QImageIOHandler, QImageReader
 
     path = Path(preview_path)
     try:
@@ -420,9 +420,14 @@ def load_qt_preview_bitmap(
     if width <= 0 or height <= 0 or width * height > MAX_PREVIEW_PIXELS:
         raise PreviewError("Vorschaubild überschreitet die sichere Pixelgrenze.")
     bounds = QSize(max(64, int(max_width)), max(64, int(max_height)))
-    if width > bounds.width() or height > bounds.height():
-        reader.setScaledSize(dimensions.scaled(bounds, Qt.AspectRatioMode.KeepAspectRatio))
+    decode_bounds = bounds.transposed() if (
+        reader.transformation() & QImageIOHandler.Transformation.TransformationRotate90
+    ) else bounds
+    if width > decode_bounds.width() or height > decode_bounds.height():
+        reader.setScaledSize(dimensions.scaled(decode_bounds, Qt.AspectRatioMode.KeepAspectRatio))
     image = reader.read()
     if image.isNull():
         raise PreviewError("Vorschaubild ist beschädigt oder nicht sicher lesbar.")
+    if image.width() > bounds.width() or image.height() > bounds.height():
+        image = image.scaled(bounds, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
     return image
