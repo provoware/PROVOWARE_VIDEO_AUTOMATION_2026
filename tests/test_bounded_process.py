@@ -41,9 +41,10 @@ def test_cpu_limit():
 
 def test_file_limit(tmp_path):
     target = tmp_path / "output"
-    result = run_code(f"open({str(target)!r}, 'wb').write(b'x'*8192)", timeout=5, filesize=4096)
-    assert result.returncode != 0
+    result = run_code(f"with open({str(target)!r}, 'wb') as stream:\n    stream.write(b'x'*8192)", timeout=5, filesize=4096)
     assert target.stat().st_size <= 4096
+    assert result.returncode != 0
+    assert "File too large" in result.stderr
 
 
 def test_combined_output_limit():
