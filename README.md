@@ -11,7 +11,7 @@
 
 | Dein Ziel | Direkt zum passenden Abschnitt |
 | --- | --- |
-| 🟢 Zum ersten Mal installieren | [Installation mit einem Befehl](#installation-und-start--in-einem-schritt) |
+| 🟢 Zum ersten Mal installieren | [Installation mit einem Befehl](#installation-mit-einem-befehl) |
 | 🟢 Programm erneut öffnen | [Wiederstart](#wiederstart) |
 | 🔵 Ohne Git herunterladen | [ZIP-Download](#zip-download) |
 | 🟢 Mein erstes Video erstellen | [Schritt-für-Schritt-Anleitung](#erstes-video-erstellen) |
@@ -26,7 +26,7 @@
 
 ---
 
-## Installation und Start – in einem Schritt
+## Installation mit einem Befehl
 
 ![Installation](https://img.shields.io/badge/01-INSTALLATION-167D3D?style=for-the-badge)
 
@@ -118,7 +118,7 @@ bash ./STARTEN.sh
 
 ### Inhaltsverzeichnis
 
-- [Installation mit einem Befehl](#installation-und-start--in-einem-schritt)
+- [Installation mit einem Befehl](#installation-mit-einem-befehl)
 - [Wiederstart](#wiederstart)
 - [ZIP-Download](#zip-download)
 - [Startmodi](#startmodi-auf-einen-blick)
@@ -155,7 +155,7 @@ Python muss mindestens Version 3.11 haben. Der Starter führt seine eigenen Vorp
 > [!WARNING]
 > Fehlt STARTEN.sh, prüfe zuerst den Ordner und die vollständige Entpackung. Nicht mit Administratorrechten starten.
 
-Für die Neuinstallation siehe [Installation](#installation-und-start--in-einem-schritt). Die [Startmodi](#startmodi-auf-einen-blick) erklären Diagnose und Start ohne Reparatur. Im Diagnosemodus bleibt ein offenes Update unangetastet. Ohne Reparatur werden nur vorhandene, verifizierte Qt-Komponenten verwendet; fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv; keine automatische Launcherpflege. Entwicklungstests stehen separat unter [Für Entwicklung und Prüfung](#für-entwicklung-und-prüfung).
+Für die Neuinstallation siehe [Installation](#installation-mit-einem-befehl). Die [Startmodi](#startmodi-auf-einen-blick) erklären Diagnose und Start ohne Reparatur. Im Diagnosemodus bleibt ein offenes Update unangetastet. Ohne Reparatur werden nur vorhandene, verifizierte Qt-Komponenten verwendet; fehlende Medienwerkzeuge können die Produktion einschränken. Normale lokale Anwendungsdaten und Plugin-Schutz bleiben aktiv; keine automatische Launcherpflege. Entwicklungstests stehen separat unter [Für Entwicklung und Prüfung](#für-entwicklung-und-prüfung).
 
 
 ---
