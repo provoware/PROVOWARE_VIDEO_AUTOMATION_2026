@@ -8,11 +8,41 @@
 
 > 🟢 **SICHERHEIT:** Die Originalmedien sollen unverändert bleiben. Lege für fertige Videos trotzdem einen **eigenen, leeren Ausgabeordner** an. Verwende **kein `sudo`** zum Programmstart.
 
+## Installation und Start – in einem Schritt
+
+**Neuinstallation unter Kubuntu 26.04:** Öffne das Terminal mit `Strg+Alt+T`, kopiere den gesamten folgenden Befehl und bestätige mit Enter. Bei der Paketinstallation kann dein Benutzerpasswort abgefragt werden (die Eingabe bleibt unsichtbar).
+
+```bash
+sudo apt update && sudo apt install git python3 python3-venv ffmpeg && mkdir -p "$HOME/Programme" && cd "$HOME/Programme" && (test ! -e PROVOWARE_VIDEO_AUTOMATION_2026 || { echo "Projektordner existiert bereits – bitte den Wiederstart verwenden."; exit 1; }) && git clone https://github.com/provoware/PROVOWARE_VIDEO_AUTOMATION_2026.git && cd PROVOWARE_VIDEO_AUTOMATION_2026 && test -f STARTEN.sh && python3 -c 'import sys; sys.exit("Python 3.11 oder neuer erforderlich") if sys.version_info < (3,11) else None' && bash ./STARTEN.sh
+```
+
+Der Befehl installiert Grundwerkzeuge, lädt den Entwicklungsstand herunter und startet die vorgesehenen Vorprüfungen. Bei einem Fehler stoppt die Kette. Bestehende Projektordner werden nicht überschrieben. Nur die Systempaketinstallation verwendet Administratorrechte.
+
+**Erneut starten** (bei Installation wie oben):
+
+```bash
+cd "$HOME/Programme/PROVOWARE_VIDEO_AUTOMATION_2026" && bash ./STARTEN.sh
+```
+
+| Was möchtest du tun? | Befehl im Projektordner |
+| --- | --- |
+| Normal starten | `bash ./STARTEN.sh` |
+| Nur prüfen, ohne Reparatur | `bash ./STARTEN.sh --check` |
+| Ohne automatische Installation starten | `bash ./STARTEN.sh --no-repair` |
+| Hilfe anzeigen | `bash ./STARTEN.sh --help` |
+
+**Ohne Git:** Oben auf GitHub **Code → Download ZIP** wählen, vollständig entpacken und im entpackten Ordner den normalen Startbefehl ausführen. Für den ersten Versuch nur Medienkopien und einen separaten Ausgabeordner verwenden.
+
+<details>
+<summary>Technischer Entwicklungsstand und offene Endabnahmen</summary>
+
 > Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integriert in b14f52c; reale Endabnahme noch offen.
 
 > Entwicklungsprüfung #345: Native Qt-Aufnahmen bleiben unverändert; historische Tk-Aufnahmen werden auf XComposite umgestellt. EXIF wird ohne Bilddekodierung nativ gelesen, der Qt-Decoder ist alleiniger Vorschaupfad und Pillow ist aus den Laufzeit-Locks entfernt. Integriert in be4a0c8 nach grüner CI und Audit; KDE/XWayland-Endabnahme bleibt offen.
 
 > Entwicklungsprüfung #346: MP4-Ausgaben werden ohne pauschale Mindestdateigröße anhand von Audio-/Videostreams, Dauer und im vollständigen Modus tatsächlicher Dekodierung bis zum bestätigten Ende geprüft. CI und reale Endabnahme bleiben Freigabebedingungen.
+
+</details>
 
 ### Inhaltsverzeichnis
 
