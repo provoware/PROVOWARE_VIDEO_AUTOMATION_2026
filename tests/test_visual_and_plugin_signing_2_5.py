@@ -318,3 +318,112 @@ assert not any(k == 'PIL' or k.startswith('PIL.') for k in sys.modules)
             "cold_median_ms":statistics.median(cold),
             "warm_median_ms":statistics.median(warm)}))
         self.assertEqual(len(visual._HASH_CACHE),1)
+
+
+class ScreenshotCaptureTests(unittest.TestCase):
+    def test_screenshot_rejects_missing_display(self):
+        from videobatch_fast.screenshot_capture import capture_tk_window
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"DISPLAY":""}):
+            target = Path(tmp)/"capture.png"
+            with self.assertRaises(RuntimeError):
+                capture_tk_window(None,target)
+            self.assertFalse(target.exists())
+
+    def test_screenshot_rejects_uniform_and_wrong_dimensions(self):
+        from PySide6.QtGui import QImage
+        from videobatch_fast.screenshot_capture import _validate
+        image = QImage(100,80,QImage.Format.Format_RGB32)
+        image.fill(0xff000000)
+        with self.assertRaises(ValueError):
+            _validate(image,100,80)
+        with self.assertRaises(ValueError):
+            _validate(image,101,80)
+
+    def test_screenshot_native_wayland(self):
+        import os
+        import subprocess
+        import sys
+        if not os.environ.get("WAYLAND_DISPLAY"):
+            self.skipTest("Native Wayland session required")
+        worker = """
+import importlib.abc,sys
+from pathlib import Path
+class Block(importlib.abc.MetaPathFinder):
+    def find_spec(self,fullname,path=None,target=None):
+        if fullname == 'PIL' or fullname.startswith('PIL.'):
+            raise ImportError('Pillow blocked')
+sys.meta_path.insert(0,Block())
+from PySide6.QtWidgets import QApplication,QWidget,QHBoxLayout,QLabel
+from PySide6.QtGui import QImage
+from videobatch_fast.screenshot_capture import capture_qt_widget
+app=QApplication([])
+assert app.platformName().startswith('wayland')
+window=QWidget()
+layout=QHBoxLayout(window)
+for color in ('#ff0000','#0000ff'):
+    label=QLabel()
+    label.setStyleSheet('background:'+color)
+    layout.addWidget(label)
+window.resize(320,180)
+window.show()
+app.processEvents()
+target=Path(sys.argv[1])
+capture_qt_widget(window,target)
+image=QImage(str(target))
+assert image.pixelColor(image.width()//4,image.height()//2).red()>240
+assert image.pixelColor(3*image.width()//4,image.height()//2).blue()>240
+window.hide()
+try:
+    capture_qt_widget(window,target)
+except ValueError:
+    pass
+else:
+    raise AssertionError('Hidden window accepted')
+assert not any(k=='PIL' or k.startswith('PIL.') for k in sys.modules)
+window.close()
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run([sys.executable,"-c",worker,str(Path(tmp)/"native.png")],
+                env={**os.environ,"QT_QPA_PLATFORM":"wayland"},
+                capture_output=True,text=True,timeout=60)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+    def test_screenshot_real_tk_xwayland(self):
+        import os
+        import subprocess
+        import sys
+        if not os.environ.get("DISPLAY"):
+            self.skipTest("X11/XWayland display required")
+        worker = """
+import importlib.abc,sys,time
+from pathlib import Path
+class Block(importlib.abc.MetaPathFinder):
+    def find_spec(self,fullname,path=None,target=None):
+        if fullname == 'PIL' or fullname.startswith('PIL.'):
+            raise ImportError('Pillow blocked')
+sys.meta_path.insert(0,Block())
+import tkinter as tk
+from PySide6.QtGui import QImage
+from videobatch_fast.screenshot_capture import capture_tk_window
+root=tk.Tk()
+try:
+    root.geometry('320x180+10+10')
+    tk.Frame(root,bg='#ff0000',width=160).pack(side='left',fill='both',expand=True)
+    tk.Frame(root,bg='#0000ff',width=160).pack(side='left',fill='both',expand=True)
+    root.update()
+    time.sleep(.2)
+    root.update()
+    target=Path(sys.argv[1])
+    capture_tk_window(root,target)
+    image=QImage(str(target))
+    assert (image.width(),image.height())==(root.winfo_width(),root.winfo_height())
+    assert image.pixelColor(80,90).red()>240
+    assert image.pixelColor(240,90).blue()>240
+    assert not any(k=='PIL' or k.startswith('PIL.') for k in sys.modules)
+finally:
+    root.destroy()
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run([sys.executable,"-c",worker,str(Path(tmp)/"legacy.png")],
+                capture_output=True,text=True,timeout=60)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
