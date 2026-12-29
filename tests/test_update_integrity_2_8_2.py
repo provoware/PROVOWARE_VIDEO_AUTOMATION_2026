@@ -1150,7 +1150,7 @@ with patch.object(u, '_write_report', report), patch.object(u, '_atomic_exchange
     assert [(p.read_bytes(), p.stat().st_ino) for p in protected] == before
 
 
-@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback"])
+@pytest.mark.parametrize("operation", ["recover", "confirm", "rollback", "external"])
 @pytest.mark.parametrize("damage", ["dangling_journal", "install_symlink"])
 def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, damage: str) -> None:
     install = tmp_path / "install"
@@ -1164,14 +1164,27 @@ def test_damaged_start_reference_fails_closed(tmp_path: Path, operation: str, da
         journal.symlink_to(tmp_path / "missing-journal")
     else:
         install.symlink_to(actual, target_is_directory=True)
+    (actual / "scripts").mkdir()
+    (actual / "scripts/debug_launcher.py").write_text(
+        "from pathlib import Path\nPath('started').touch()\n", encoding="utf-8",
+    )
     before = protected.stat().st_ino
     try:
-        with pytest.raises(OSError):
-            if operation == "recover":
-                recover_interrupted_update(install)
-            else:
-                finish_local_update_first_start(install, normal_ui_ready=operation == "confirm")
+        if operation == "external":
+            rescue = Path(__file__).resolve().parents[1] / "scripts/local_update_rescue.py"
+            result = subprocess.run(
+                [sys.executable, str(rescue), str(install)],
+                capture_output=True, text=True, timeout=20,
+            )
+            assert result.returncode == 78, result.stderr
+        else:
+            with pytest.raises(OSError):
+                if operation == "recover":
+                    recover_interrupted_update(install)
+                else:
+                    finish_local_update_first_start(install, normal_ui_ready=operation == "confirm")
     finally:
+        assert not (actual / "started").exists()
         assert protected.read_bytes() == b"confirmed"
         assert protected.stat().st_ino == before
         if damage == "dangling_journal":
