@@ -12,11 +12,11 @@ import tempfile
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QImage, QImageReader
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QImage
 
 from .paths import cache_dir
-from .preview_service import build_preview
+from .preview_service import PreviewError, build_preview, load_qt_preview_bitmap
 from .probe import IMAGE_EXTENSIONS
 
 _THUMB_NAME = re.compile(r"^[a-f0-9]{32}\.png$")
@@ -41,12 +41,12 @@ def thumbnail_path(source: Path) -> Path:
 
 
 def _read_small(path: Path) -> QImage:
-    reader = QImageReader(str(path))
-    reader.setAutoTransform(True)
-    size = reader.size()
-    if size.isValid():
-        reader.setScaledSize(size.scaled(THUMB_SIZE, Qt.AspectRatioMode.KeepAspectRatio))
-    return reader.read()
+    try:
+        return load_qt_preview_bitmap(
+            path, max_width=THUMB_SIZE.width(), max_height=THUMB_SIZE.height()
+        )
+    except PreviewError:
+        return QImage()
 
 
 def load_thumbnail(source: Path) -> QImage:
