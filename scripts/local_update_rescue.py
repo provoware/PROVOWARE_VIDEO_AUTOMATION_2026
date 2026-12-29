@@ -68,6 +68,8 @@ def _read(root: Path) -> tuple[dict[str, object], Path] | None:
         or backup.parent != root.parent
         or not backup.name.startswith(root.name + ".backup_")):
         raise ValueError("Unzulässige Wiederherstellungspfade")
+    if candidate.parent.is_symlink():
+        raise OSError("Update-Arbeitsordner ist ein symbolischer Link.")
     if record.get("phase", "exchanging") not in ("exchanging", "awaiting_first_start"):
         raise ValueError("Unbekannte Update-Phase")
     if not root.is_dir() or root.is_symlink():
