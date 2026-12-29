@@ -178,3 +178,32 @@ def test_real_ffmpeg_central_preview(tmp_path, monkeypatch):
     assert decoded.pixelColor(10, 10).name() == "#123456"
     assert path.read_bytes() == original
     assert service.build_preview(path, width=320) == result
+
+
+@pytest.mark.parametrize("extension,codec", [
+    ("mp4", "mpeg4"), ("mkv", "mpeg4"), ("mov", "mpeg4"), ("webm", "libvpx-vp9"),
+])
+def test_real_video_preview_matrix(tmp_path, monkeypatch, extension, codec):
+    import subprocess
+    from videobatch_fast import preview_service as service
+    from videobatch_fast.probe import ffmpeg_path, ffprobe_path
+    binary = ffmpeg_path()
+    if not binary or not ffprobe_path():
+        pytest.skip("real FFmpeg and ffprobe required")
+    source = tmp_path / f"source.{extension}"
+    subprocess.run([
+        binary, "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+        "color=c=red:s=640x480:r=10:d=2", "-c:v", codec,
+        "-threads", "1", "-pix_fmt", "yuv420p", str(source),
+    ], check=True, timeout=30, capture_output=True)
+    original = source.read_bytes()
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    monkeypatch.setattr(service, "preview_cache_directory", lambda: cache)
+    result = service.build_preview(source, width=320)
+    image = QImage(str(result))
+    assert (image.width(), image.height()) == (320, 240)
+    color = image.pixelColor(10, 10)
+    assert color.red() > 200 and color.green() < 40 and color.blue() < 40
+    assert source.read_bytes() == original
+    assert service.build_preview(source, width=320) == result
