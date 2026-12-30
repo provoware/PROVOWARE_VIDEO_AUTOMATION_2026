@@ -1,7 +1,7 @@
 {
   "directories": [
     {
-      "file_count_recursive": 710,
+      "file_count_recursive": 725,
       "path": "."
     },
     {
@@ -157,7 +157,7 @@
       "path": "scripts/release"
     },
     {
-      "file_count_recursive": 167,
+      "file_count_recursive": 182,
       "path": "src"
     },
     {
@@ -165,7 +165,7 @@
       "path": "src/provoware_grid"
     },
     {
-      "file_count_recursive": 162,
+      "file_count_recursive": 177,
       "path": "src/videobatch_fast"
     },
     {
@@ -201,7 +201,7 @@
       "path": "visual_inspection"
     }
   ],
-  "file_count": 710,
+  "file_count": 725,
   "files": [
     {
       "blob_sha1": "2d03e169a3b5388838745e9ae92de4d88b340b72",
@@ -337,14 +337,14 @@
       "path": "Nutzer-Input-Agents.md"
     },
     {
-      "blob_sha1": "b134263bad13633e091c5fa75daf3e4df64b7358",
+      "blob_sha1": "a744ae6fa4d1d392bda0812aada64006697832c1",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
       "path": "README.md"
     },
     {
-      "blob_sha1": "e6c9b7c70333aa68653669ef9b0aa9ea54aa31d5",
+      "blob_sha1": "e99c2c23a59d61412224192010caa9e7b95dac94",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -365,7 +365,7 @@
       "path": "VERSION.json"
     },
     {
-      "blob_sha1": "c367e8ce457a945cb05dfe6f398d9050b17f36f1",
+      "blob_sha1": "a260c1322dbe67c806460d3c30a9cbcaf89228aa",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -848,7 +848,7 @@
       "path": "docs/STATUS.md"
     },
     {
-      "blob_sha1": "cfd712b70b23360945df38c4ec5191726dba9cb5",
+      "blob_sha1": "6e6ce0a1e09a886e98efa26a61787a18cf0164a0",
       "category": "documentation",
       "lifecycle": "active",
       "mode": "100644",
@@ -1751,7 +1751,7 @@
       "path": "registries/CHECK_PLANNING_REGISTRY.json"
     },
     {
-      "blob_sha1": "f4be63d68dcc4474abd6e76e4f080dadddcc1180",
+      "blob_sha1": "c60278d679efa0e61e96a0c13020e664d40bd749",
       "category": "registry",
       "lifecycle": "active",
       "mode": "100644",
@@ -2801,6 +2801,13 @@
       "path": "src/videobatch_fast/calendar_tasks.py"
     },
     {
+      "blob_sha1": "77bfcd3dc24ebfcd0e52bc156668ae12194280c4",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/canonical_dashboard_appearance.py"
+    },
+    {
       "blob_sha1": "ecd9cf893811d60f3e1870d4bbe9bcc1a388d23e",
       "category": "application",
       "lifecycle": "active",
@@ -2808,7 +2815,7 @@
       "path": "src/videobatch_fast/canonical_dashboard_layout.py"
     },
     {
-      "blob_sha1": "9e5357a524660855d35f0d1cdc588d9f13ad0782",
+      "blob_sha1": "4564ed882dfb4568f215b714667d0df03c9f8977",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -2927,7 +2934,14 @@
       "path": "src/videobatch_fast/dashboard_settings.py"
     },
     {
-      "blob_sha1": "477ad9a84c48a850ab89e82f5dbd86e78d54b6ea",
+      "blob_sha1": "8b91a80b3c8d27f848a1550c280235fa4c946cab",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/debug_context.py"
+    },
+    {
+      "blob_sha1": "895deddd9ecb584bc38a87a310665aea6574839c",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -2990,7 +3004,14 @@
       "path": "src/videobatch_fast/exif_metadata.py"
     },
     {
-      "blob_sha1": "1eee0d1287d0851dd3ab144c759ee7574b16f6cd",
+      "blob_sha1": "3bf29e953d9c7ff90d73f13bb6c9bb3f3db1c469",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/failure_fingerprint.py"
+    },
+    {
+      "blob_sha1": "4e07b1fd9a2dc42ba8400fd9c33e46dbd6e03148",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3263,7 +3284,14 @@
       "path": "src/videobatch_fast/preparation_assistant.py"
     },
     {
-      "blob_sha1": "aa1538ec07dd2adcf90d4809146881d98eba697a",
+      "blob_sha1": "9271fefaec0f8fa8340eb91a66efdd49e632a61b",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/preview_cache_files.py"
+    },
+    {
+      "blob_sha1": "d0ad13c86311d092a9309af279033747ff283b4a",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3303,6 +3331,27 @@
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/qt_desktop_actions.py"
+    },
+    {
+      "blob_sha1": "f8e4976535fd684ac8186192963767be3694cce7",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_dialog_panel.py"
+    },
+    {
+      "blob_sha1": "4f339190c937f32003197d428716f18e39c095f0",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_job_feedback.py"
+    },
+    {
+      "blob_sha1": "54a6807ccf1eb24e6cfdccaa1f55fe00c3deb312",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_job_panels.py"
     },
     {
       "blob_sha1": "c30c899418bad5fdd062c6eed87ecfb039116b00",
@@ -3354,11 +3403,32 @@
       "path": "src/videobatch_fast/qt_main_layout.py"
     },
     {
-      "blob_sha1": "ca755da1af3c8948fe39ba6844e168ee91a89951",
+      "blob_sha1": "4b74864803d1fa660a2b23ab7d75f081ef8de6a1",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_media_browser_layout.py"
+    },
+    {
+      "blob_sha1": "d06d0a66113ad3b9d5afce7a258b7c819d306341",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_media_browser_thumbnails.py"
+    },
+    {
+      "blob_sha1": "7477006fc6c9bc923e808b182d58586d9da58c15",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/qt_media_import_dialog.py"
+    },
+    {
+      "blob_sha1": "df06d44fe19b8e30d83b9baf9c01b6bb3ca4f6c2",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_media_index_actions.py"
     },
     {
       "blob_sha1": "c95bf51888508264c5eae3b3676a76a05f6015d9",
@@ -3368,14 +3438,14 @@
       "path": "src/videobatch_fast/qt_media_list.py"
     },
     {
-      "blob_sha1": "53880af114f9ed1768b59aead20af04c0e16e905",
+      "blob_sha1": "8597c6ddf7065272906880052609ea8d7658c662",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/qt_phase2.py"
     },
     {
-      "blob_sha1": "63d1b47db52ac89cf8ff0847df964071e8700cbb",
+      "blob_sha1": "3e5cedf9068d80f77c7a477184f3f39153f95483",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3389,7 +3459,7 @@
       "path": "src/videobatch_fast/qt_phase2_selection_preview.py"
     },
     {
-      "blob_sha1": "afb41b09928e8eaef72893511986350625ec4409",
+      "blob_sha1": "b9cff83be01aa3a1d505af920010216061f69a76",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3408,6 +3478,13 @@
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/qt_preview_panel.py"
+    },
+    {
+      "blob_sha1": "39bed238c6a0f8e0088b4e830d7c4562a5660013",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_project_workspace.py"
     },
     {
       "blob_sha1": "f5298f7fd454486089af6c0d7d2145794ac8cdde",
@@ -3445,7 +3522,7 @@
       "path": "src/videobatch_fast/qt_thumbnail_cache.py"
     },
     {
-      "blob_sha1": "37bae38ce01ba00cf70b62b4a1b8fc8bdfe52060",
+      "blob_sha1": "8c4df3b5a1b372cd1670dfffa167587338ae71aa",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3457,6 +3534,13 @@
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/qt_ui_polish.py"
+    },
+    {
+      "blob_sha1": "e461a381604e2499573de8a0dd2c8253d2aa4b69",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/qt_waveform_view.py"
     },
     {
       "blob_sha1": "21d1ee7e70f6ad282b93a2bcb24669c0fffd8e24",
@@ -3515,6 +3599,13 @@
       "path": "src/videobatch_fast/retry_diagnostics.py"
     },
     {
+      "blob_sha1": "e18bb25893281e354493c10fa7aab26ff7dca93e",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/retry_identity.py"
+    },
+    {
       "blob_sha1": "dc68665e890c62d12c91a08a781b0a35b5f90257",
       "category": "application",
       "lifecycle": "active",
@@ -3522,7 +3613,7 @@
       "path": "src/videobatch_fast/retry_policy.py"
     },
     {
-      "blob_sha1": "2d9dc11794019549d54b376e8fe29a78b6b54d77",
+      "blob_sha1": "dd5f259b36b9d83bf1674a9ad1e867c20e5910e2",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3543,11 +3634,18 @@
       "path": "src/videobatch_fast/runner_events.py"
     },
     {
-      "blob_sha1": "6e48cc6421f9c7f351a951995a3797f3c9ac19ef",
+      "blob_sha1": "10ebc08bd762ce4198b87b0ab5071bd61055eeb2",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/runner_process.py"
+    },
+    {
+      "blob_sha1": "6cf25c9fbca26b23bf01639e5841a2921fbf6630",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/runner_progress.py"
     },
     {
       "blob_sha1": "ed09fe1518f2ea49bc9bedbb97237fb3dd76f698",
@@ -3599,7 +3697,7 @@
       "path": "src/videobatch_fast/slideshow.py"
     },
     {
-      "blob_sha1": "74584ff46cda2c88e2585bf102056c6ca5b52d34",
+      "blob_sha1": "09c64d1be6218ab3933f8aa19fabef25870778fc",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -3611,6 +3709,13 @@
       "lifecycle": "active",
       "mode": "100644",
       "path": "src/videobatch_fast/slideshow_sequence.py"
+    },
+    {
+      "blob_sha1": "4bb9c988a9bd844e16039ae5ae9b6164799c1287",
+      "category": "application",
+      "lifecycle": "active",
+      "mode": "100644",
+      "path": "src/videobatch_fast/slideshow_waveform_view.py"
     },
     {
       "blob_sha1": "2a283e7362f23c7b2a39d1ecaa9ea43b9084ac2d",
@@ -4341,7 +4446,7 @@
       "path": "tests/test_compact_release_package_20261019.py"
     },
     {
-      "blob_sha1": "50f92e699228c34c2dffdef8148946a19f462c71",
+      "blob_sha1": "51a0c0a722dcd786a0e583f9bf56894257e96644",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4698,14 +4803,14 @@
       "path": "tests/test_qt_output_controls_20261018.py"
     },
     {
-      "blob_sha1": "07dfd01f7260c9182982636a1fcd9e86187231f3",
+      "blob_sha1": "7c6cea5ecccbfd7e8f3db17a50a0c69b75f129e8",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
       "path": "tests/test_qt_phase2_contract.py"
     },
     {
-      "blob_sha1": "cd49843dfc48e24f2c8eceb6a5ccd0449532dce6",
+      "blob_sha1": "759db0add9613fb714846e1bd5269f5e73c63f6b",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -4754,7 +4859,7 @@
       "path": "tests/test_qt_tk_parity_contract.py"
     },
     {
-      "blob_sha1": "28268498d6837220a7c64ce9e35552aa9474084c",
+      "blob_sha1": "f7a0f6b1d79a7db0c90fa317013d2117a5f44b39",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

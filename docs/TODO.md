@@ -1,5 +1,9 @@
 # TODO – Stable-Finalisierung 2.8.3-rc24
 
+## P1 · Architekturprüfung vor #352 (30.12.2026)
+
+- [ ] #257/#352 – Zwölf überschrittene Modulgrenzen funktionserhaltend auf getrennte GUI-, Cache-, Diagnose- und Identitätsmodule verteilen. Lokaler Architektur-Audit: 12 → 0 Befunde; Altgrenzen gesenkt, zwei Standardgrenzen wieder erreicht. Qt-/Wayland- und vollständige Update-/Rollback-CI sowie Main-Nachprüfung bleiben offen. Historische Qualitätsprobleme werden nicht als behoben ausgegeben.
+
 ## P0 · Update-Journal #255 – eindeutige Wiederherstellungsdaten (09.12.2026)
 
 - [x] #337 – Doppelte JSON-Schlüssel in allen drei Journal-Lesern zurückweisen; Originale, Sicherung und Journal unverändert lassen. Zwei bekannte Controller-Vorgänger per SHA-256 akzeptieren und separat dauerhaft sichern. 329 Kernregressionen, 18/18 reguläre PR-Jobs, 5/5 Main-Jobs PASS; integriert `3963feb94ffc5626dfbaa118bf1948a9b82df643`, alle sieben geänderten Blobs identisch. #336 separat offen.

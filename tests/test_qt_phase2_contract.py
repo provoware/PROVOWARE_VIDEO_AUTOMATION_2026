@@ -16,6 +16,10 @@ PHASE2_FILES = (
     SRC / "qt_preview_panel.py",
     SRC / "qt_media_import_dialog.py",
     SRC / "qt_workflow_dialogs.py",
+    SRC / "qt_waveform_view.py",
+    SRC / "qt_dialog_panel.py",
+    SRC / "qt_media_browser_layout.py",
+    SRC / "qt_media_browser_thumbnails.py",
 )
 
 
@@ -47,7 +51,7 @@ def test_phase2_reuses_verified_core_services() -> None:
     assert "order_images" in components
     assert "apply_anchors" in components
     assert "WaveformSceneView" in components
-    assert "QPainter" in components
+    assert "QPainter" in _text(SRC / "qt_waveform_view.py")
     assert "EventBuffer" in preview
 
     assert "build_jobs" in app
@@ -57,7 +61,7 @@ def test_phase2_reuses_verified_core_services() -> None:
 
     assert "scan_directory_batches" in media
     assert "safe_media_directory" in media
-    assert "PreviewPanel" in media
+    assert "PreviewPanel" in _text(SRC / "qt_media_browser_layout.py")
 
 
 def test_requested_special_dialog_parity_is_present() -> None:
@@ -80,7 +84,7 @@ def test_requested_special_dialog_parity_is_present() -> None:
 
 
 def test_phase2_entrypoint_contains_all_requested_workflows() -> None:
-    source = _text(SRC / "qt_phase2.py")
+    source = _text(SRC / "qt_phase2.py") + _text(SRC / "qt_dialog_panel.py")
     for label in (
         "Vorschau",
         "Diashow & Waveform",

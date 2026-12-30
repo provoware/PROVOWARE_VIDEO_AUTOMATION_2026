@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .debug_context import _safe_cwd as _safe_cwd, _trace_location as _trace_location, _writable_directory as _writable_directory
+
 import json
 import os
 import platform
@@ -87,13 +89,6 @@ def _safe_value(value: Any, maximum: int = 4_000) -> str:
     return text if len(text) <= maximum else text[: maximum - 3] + "..."
 
 
-def _safe_cwd() -> str:
-    try:
-        return str(Path.cwd())
-    except OSError as exc:
-        return f"<Arbeitsordner nicht mehr erreichbar: {exc}>"
-
-
 def _open_path(path: Path) -> bool:
     opener = shutil.which("xdg-open")
     if not opener:
@@ -108,16 +103,6 @@ def _open_path(path: Path) -> bool:
         return True
     except OSError:
         return False
-
-
-def _trace_location(tb: TracebackType | None) -> str:
-    if tb is None:
-        return "Kein Python-Traceback verfügbar."
-    frames = traceback.extract_tb(tb)
-    if not frames:
-        return "Kein Python-Traceback verfügbar."
-    frame = frames[-1]
-    return f"{frame.filename}:{frame.lineno} · {frame.name}()"
 
 
 def _system_context() -> dict[str, str]:
@@ -136,17 +121,6 @@ def _system_context() -> dict[str, str]:
         "Safe-Mode": os.environ.get("VIDEOBATCH_SAFE_MODE", "0"),
         "Startup-Status": os.environ.get("VIDEOBATCH_STARTUP_STATUS", ""),
     }
-
-
-def _writable_directory(candidate: Path) -> Path | None:
-    try:
-        candidate.mkdir(parents=True, exist_ok=True)
-        probe = candidate / f".write-test-{os.getpid()}-{threading.get_ident()}"
-        probe.write_text("ok", encoding="utf-8")
-        probe.unlink(missing_ok=True)
-        return candidate
-    except OSError:
-        return None
 
 
 class HumanDebugRuntime:

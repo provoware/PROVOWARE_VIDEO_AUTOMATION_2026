@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+from . import qt_media_index_actions
+
+from . import qt_job_feedback
+
+from . import qt_job_panels
+
 import queue
 import sqlite3
 import shutil
@@ -100,64 +106,10 @@ class VideoBatchQtWindow(QMainWindow):
             handler()
 
     def _media_index_notice(self, message: str) -> None:
-        self._write_log("Mediensuche: " + message)
-        status = getattr(self, "media_exclusion_status", None)
-        if status is not None:
-            status.setText(message)
+        return qt_media_index_actions.media_index_notice(self, message)
 
     def _refresh_media_index_async(self) -> None:
-        if self._media_index_stop.is_set():
-            return
-        if self._media_index_worker is not None and self._media_index_worker.is_alive():
-            if self._media_rescan_pending:
-                QTimer.singleShot(1500, self._refresh_media_index_async)
-            return
-        self._media_rescan_pending = False
-        self._media_index_reconfigure.clear()
-        index = self._media_index  # capture configuration for this worker
-        def worker() -> None:
-            from .media_watcher import MediaWatcher
-            try:
-                for result in index.refresh(cancel=self._media_index_stop):
-                    if result.error and not self._media_index_stop.is_set():
-                        self.mediaIndexMessage.emit(
-                            f"{result.root}: {result.error}. Gespeicherte Medien bleiben erhalten."
-                        )
-                if self._media_index_stop.is_set() or self._media_index_reconfigure.is_set():
-                    return
-                with MediaWatcher(index.roots, index.excluded_paths) as watcher:
-                    last_full_scan = time.monotonic()
-                    while not (self._media_index_stop.is_set() or
-                               self._media_index_reconfigure.is_set()):
-                        affected = watcher.changed(timeout=1.0)
-                        if affected:
-                            # Bundle bursts (downloads often write in many chunks).
-                            time.sleep(0.3)
-                            affected.update(watcher.changed(timeout=0.0))
-                            for root in sorted(affected):
-                                if self._media_index_stop.is_set() or self._media_index_reconfigure.is_set():
-                                    return
-                                index.refresh_root(root, cancel=self._media_index_stop)
-                            if watcher.topology_changed:
-                                watcher.reset()
-                        now = time.monotonic()
-                        interval = 300 if watcher.coverage_limited else 1800
-                        if now - last_full_scan >= interval:
-                            index.refresh(cancel=self._media_index_stop)
-                            if watcher.coverage_limited:
-                                watcher.reset()
-                            last_full_scan = now
-            except (OSError, ValueError, RuntimeError, sqlite3.DatabaseError) as exc:
-                # Optional index failure is visible but never blocks rendering.
-                if not self._media_index_stop.is_set():
-                    self.mediaIndexMessage.emit(
-                        f"Index vorübergehend nicht verfügbar: {exc}. Videos erstellen ist weiterhin möglich."
-                    )
-                return
-        self._media_index_worker = threading.Thread(
-            target=worker, name="VideoBatch-MediaIndex", daemon=True
-        )
-        self._media_index_worker.start()
+        return qt_media_index_actions.refresh_media_index_async(self)
 
     @staticmethod
     def _panel(title: str, hint: str) -> tuple[QFrame, QVBoxLayout]:
@@ -192,114 +144,10 @@ class VideoBatchQtWindow(QMainWindow):
         return build_sources_panel(self)
 
     def _queue_panel(self) -> QWidget:
-        panel, layout = self._panel(
-            "Kontrolle · automatische Paarung",
-            "Hier nur prüfen: 1. Audio + 1. Medium = 1 Video. Du musst hier nichts einstellen.",
-        )
-        self.pairing_summary_label = QLabel("Bitte zuerst Audio und Bilder/Videos auswählen.")
-        self.pairing_summary_label.setObjectName("pairingReadiness")
-        self.pairing_summary_label.setWordWrap(True)
-        self.pairing_summary_label.setAccessibleName("Bereitschaft und Dateipaarung")
-        layout.addWidget(self.pairing_summary_label)
-        self.table = QTableWidget(0, 5)
-        configure_job_table(self.table)
-        layout.addWidget(self.table, 1)
-        self.log_toggle = QToolButton()
-        self.log_toggle.setText("▸ Technische Meldungen anzeigen")
-        self.log_toggle.setCheckable(True)
-        self.log_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        layout.addWidget(self.log_toggle)
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setMaximumBlockCount(1000)
-        self.log.setMaximumHeight(120)
-        self.log.setPlaceholderText("Technische Diagnose- und FFmpeg-Meldungen …")
-        self.log.setVisible(False)
-        layout.addWidget(self.log)
-        self.log_toggle.toggled.connect(self._toggle_log)
-        return panel
+        return qt_job_panels.queue_panel(self)
 
     def _settings_panel(self) -> QWidget:
-        panel, layout = self._panel(
-            "Erweiterte Einstellungen",
-            "Hier stehen selten benötigte Prüf- und Sicherheitsoptionen. "
-            "Die alltäglichen Ausgabeoptionen stehen vor diesen Expertenoptionen.",
-        )
-        layout.addWidget(field_label("Kontrolle nach der Erstellung"))
-        # Compatibility-only adapter for older project/playlist services.
-        # Not displayed; the authoritative values live in dashboard_settings.
-        self.mode = QComboBox()
-        self.mode.addItem("Dashboard-Vorgaben", "custom")
-        self.verification = QComboBox()
-        self.verification.addItems(["Vollständig", "Schnell"])
-        self.verification.setToolTip("Vollständig überprüft das fertige Video genauer.")
-        layout.addWidget(self.verification)
-        self.exclusions_toggle = QToolButton()
-        self.exclusions_toggle.setText("▸ Eigene Programmierordner auslassen")
-        self.exclusions_toggle.setCheckable(True)
-        self.exclusions_toggle.setAccessibleDescription(
-            "Optional. Ordner innerhalb von Videos, Downloads und Bilder gezielt auslassen."
-        )
-        layout.addWidget(self.exclusions_toggle)
-        exclusions_box = QFrame()
-        exclusion_layout = QVBoxLayout(exclusions_box)
-        exclusion_layout.setContentsMargins(6, 4, 6, 4)
-        exclusions_box.setVisible(False)
-        self.exclusions_toggle.toggled.connect(exclusions_box.setVisible)
-        exclusion_layout.addWidget(field_label("Ordner bei der Mediensuche auslassen"))
-        info = QLabel(
-            "Hier kannst du eigene Programmierordner in Videos, Downloads oder Bilder "
-            "ausschließen. Ein vollständiger Ordnerpfad pro Zeile. "
-            "Andere Dateien werden ohnehin ignoriert."
-        )
-        info.setWordWrap(True)
-        exclusion_layout.addWidget(info)
-        self.media_exclusions = QPlainTextEdit()
-        self.media_exclusions.setAccessibleName("Ausgeschlossene Projektordner")
-        self.media_exclusions.setPlaceholderText(
-            str(Path.home() / "Downloads" / "Mein-Programmierprojekt")
-        )
-        self.media_exclusions.setMaximumHeight(94)
-        try:
-            self.media_exclusions.setPlainText(
-                "\n".join(str(path) for path in load_exclusions())
-            )
-        except ValueError:
-            self.media_exclusions.setPlaceholderText(
-                "Gespeicherte Liste ist beschädigt. Bitte hier neue Ordner eingeben."
-            )
-        exclusion_layout.addWidget(self.media_exclusions)
-        self.browse_exclusion_button = QPushButton("Projektordner auswählen …")
-        self.browse_exclusion_button.clicked.connect(self._browse_media_exclusion)
-        exclusion_layout.addWidget(self.browse_exclusion_button)
-        self.save_exclusions_button = QPushButton("Ausgeschlossene Ordner speichern")
-        self.save_exclusions_button.clicked.connect(self._save_media_exclusions)
-        exclusion_layout.addWidget(self.save_exclusions_button)
-        self.media_exclusion_status = QLabel("")
-        self.media_exclusion_status.setObjectName("subtitle")
-        self.media_exclusion_status.setWordWrap(True)
-        exclusion_layout.addWidget(self.media_exclusion_status)
-        layout.addWidget(exclusions_box)
-        self.details_toggle = QToolButton()
-        self.details_toggle.setText("▸ Technische Details und Sicherheit")
-        self.details_toggle.setCheckable(True)
-        layout.addWidget(self.details_toggle)
-        self.safety_details = QLabel(
-            "Originaldateien bleiben unverändert.\n"
-            "Ausgaben erhalten eindeutige Dateinamen.\n"
-            "VideoBatch kann die Verarbeitung kontrolliert abbrechen."
-        )
-        self.safety_details.setObjectName("subtitle")
-        self.safety_details.setWordWrap(True)
-        self.safety_details.setVisible(False)
-        layout.addWidget(self.safety_details)
-        self.details_toggle.toggled.connect(self._toggle_details)
-        self.runtime = QLabel()
-        self.runtime.setObjectName("subtitle")
-        layout.addWidget(self.runtime)
-        layout.addStretch()
-        self._runtime_state()
-        return panel
+        return qt_job_panels.settings_panel(self)
 
     def _connect(self) -> None:
         self.audio.changed.connect(self._inputs_changed)
@@ -332,41 +180,13 @@ class VideoBatchQtWindow(QMainWindow):
         self._refresh()
 
     def _restore_completion_status(self) -> bool:
-        if self._completion_status is None or self.runner.running or self.preparing:
-            return False
-        status, hint, activity = self._completion_status
-        self._status(status)
-        self.next_step.setText(hint)
-        self.activity_detail.setText(activity)
-        return True
+        return qt_job_feedback.restore_completion_status(self)
 
     def _browse_media_exclusion(self) -> None:
-        selected = QFileDialog.getExistingDirectory(
-            self, "Programmierordner auslassen", str(media_roots()["downloads"])
-        )
-        if not selected:
-            return
-        existing = [line.strip() for line in self.media_exclusions.toPlainText().splitlines()
-                    if line.strip()]
-        if selected not in existing:
-            existing.append(selected)
-        self.media_exclusions.setPlainText("\n".join(existing))
+        return qt_media_index_actions.browse_media_exclusion(self)
 
     def _save_media_exclusions(self) -> None:
-        paths = self.media_exclusions.toPlainText().splitlines()
-        try:
-            saved = save_exclusions(paths, media_roots())
-        except (ValueError, OSError) as exc:
-            self.media_exclusion_status.setText(f"Nicht gespeichert: {exc}")
-            return
-        self._index_exclusions = frozenset(saved)
-        self._media_index_reconfigure.set()
-        self._media_index = MediaIndex(excluded_paths=self._index_exclusions)
-        self._media_rescan_pending = True
-        self.media_exclusion_status.setText(
-            f"{len(saved)} Ordner ausgeschlossen. Medienliste wird aktualisiert."
-        )
-        QTimer.singleShot(300, self._refresh_media_index_async)
+        return qt_media_index_actions.save_media_exclusions(self)
 
     def _intensity_changed(self, value: int) -> None:
         self.intensity_value.setText(f"{value} %")
@@ -716,160 +536,19 @@ class VideoBatchQtWindow(QMainWindow):
             self.close()
 
     def _show_start_error(self, message: str, phase: str) -> None:
-        reason, solution = explain_runtime_problem(message)
-        self._completion_status = (
-            "FEHLER", f"{reason} Nächster Schritt: {solution}", f"{phase}: {reason}",
-        )
-        self._status("FEHLER")
-        self._write_log(message)
-        self.job_progress.setValue(0)
-        self.job_progress.setFormat(f"{phase} fehlgeschlagen · %p %")
-        self.activity_detail.setText(f"Fehler · {phase} beendet; technische Meldungen prüfen")
-        self.kpi_values["active"].setText("Nein")
-        self.cancel.setEnabled(False)
-        self._refresh()
-        self.next_step.setText(f"{reason} Nächster Schritt: {solution}")
-        self.activity_detail.setText(f"{phase}: {reason}")
+        return qt_job_feedback.show_start_error(self, message, phase)
 
     def _drain_events(self) -> None:
-        for _ in range(200):
-            try:
-                event = self.events.get_nowait()
-            except queue.Empty:
-                return
-            p, name = event.payload, event.name
-            if name == "batch_started":
-                self.progress.setValue(0)
-                self.progress.setFormat("Verarbeitung · %p %")
-                self.job_progress.setValue(0)
-                self.job_progress.setFormat("Auftrag startet · %p %")
-                self.kpi_values["done"].setText("0")
-                self.kpi_values["active"].setText("Ja")
-                self._status("LÄUFT")
-                self.step_start.setText("3 · Läuft …")
-                self.next_step.setText("Produktion läuft. Fortschritt und Abbrechen bleiben hier immer sichtbar.")
-            elif name == "job_started":
-                position, total = int(p.get("position", 1)), int(p.get("total", len(self.jobs)))
-                self._row_status(position - 1, "Läuft …", "0 %")
-                self.activity_detail.setText(f"Aktiv · Auftrag {position}/{total} wird gestartet")
-            elif name == "progress":
-                snap = p.get("snapshot")
-                value = float(getattr(snap, "total_percent", 0.0) or 0.0)
-                value = value * 100.0 if 0 <= value <= 1 else value
-                self.progress.setValue(max(0, min(100, round(value))))
-                self.progress.setFormat(f"{getattr(snap, 'phase', 'Verarbeitung')} · %p %")
-                job_value = max(0, min(100, round(float(getattr(snap, "job_percent", 0.0) or 0.0))))
-                position = int(getattr(snap, "job_index", 0) or 0)
-                total = int(getattr(snap, "job_total", len(self.jobs)) or len(self.jobs))
-                self.job_progress.setValue(job_value)
-                self.job_progress.setFormat(f"Auftrag {position}/{total} · %p %")
-                self._row_status(position - 1, "Läuft …", f"{job_value} %")
-                elapsed_seconds = float(getattr(snap, "elapsed_seconds", 0.0) or 0.0)
-                elapsed = format_clock(elapsed_seconds)
-                eta = format_eta(getattr(snap, "eta_seconds", None), elapsed_seconds, job_value)
-                speed = getattr(snap, "speed", "") or "aktiv"
-                size = format_size(int(getattr(snap, "output_size", 0) or 0))
-                idle = float(getattr(snap, "last_activity_seconds", 0.0) or 0.0)
-                self.activity_detail.setText(
-                    f"Aktiv · Auftrag {position}/{total} · Phase: {getattr(snap, 'phase', 'Verarbeitung')} · "
-                    f"Zeit {elapsed} · ETA {eta} · {speed} · Ausgabe {size} · Signal vor {idle:.0f} s"
-                )
-            elif name == "job_finished":
-                result, pos = p.get("result"), int(p.get("position", 1))
-                success = bool(getattr(result, "success", False))
-                status = "Fertig ✓" if success else "⚠ Fehler · Protokoll prüfen"
-                self._row_status(pos - 1, status, "100 %" if success else "Fehler", failed=not success)
-                self.job_progress.setValue(100 if success else self.job_progress.value())
-                completed = int(self.kpi_values["done"].text() or "0") + int(success)
-                self.kpi_values["done"].setText(str(completed))
-                if getattr(result, "message", ""):
-                    self._write_log(f"Auftrag {pos}: {result.message}")
-            elif name in {"job_failed_internal", "batch_failed_internal"}:
-                self._status("SCHUTZSTOPP" if name == "batch_failed_internal" else "FEHLER")
-                self._write_log(str(p.get("message", "")))
-            elif name == "log":
-                self._write_log(str(p.get("message", "")))
-            elif name == "batch_finished":
-                self._finish_batch(p)
+        return qt_job_feedback.drain_events(self)
 
     def _finish_batch(self, payload) -> None:
-        ok = int(payload.get("successes", 0))
-        failed = int(payload.get("failures", 0))
-        open_ = int(payload.get("unprocessed", 0))
-        cancelled = bool(payload.get("cancelled"))
-        status = "ABGEBROCHEN" if cancelled else ("FERTIG" if not failed and not open_ else "FERTIG MIT HINWEIS")
-        summary = f"{ok} erfolgreich · {failed} Fehler · {open_} offen"
-        action = "Ergebnisprotokoll prüfen." if failed or open_ or cancelled else "Ausgabeordner öffnen und Video prüfen."
-        self._completion_status = (status, f"{status}: {summary}. Nächster Schritt: {action}", f"Beendet · {summary}")
-        self._status(status)
-        if not failed and not open_ and not cancelled:
-            self.progress.setValue(100)
-        self.progress.setFormat("Abgeschlossen · %p %")
-        self.cancel.setEnabled(False)
-        self.kpi_values["active"].setText("Nein")
-        self.kpi_values["done"].setText(str(ok))
-        self.open_output.setEnabled(Path(self.output.text().strip()).expanduser().is_dir())
-        self.show_result_log.setEnabled(bool(self.log.toPlainText().strip()))
-        self.activity_detail.setText(f"Beendet · {ok} erfolgreich · {failed} Fehler · {open_} offen")
-        self._write_log(f"Abschluss: {ok} erfolgreich · {failed} Fehler · {open_} offen.")
-        for row in range(max(0, self.table.rowCount() - open_), self.table.rowCount()):
-            self._row_status(row, "Nicht gestartet", "–")
-        self._refresh(preserve_results=True)
-        if self._probe_active:
-            self._probe_active = False
-            good = ok == 1 and not failed and not open_ and not cancelled
-            self.open_probe_button.setVisible(good)
-            self.open_probe_button.setEnabled(good)
-            if good:
-                self.next_step.setText(
-                    "Probevideo fertig (höchstens 10 Sekunden). "
-                    "Mit „Probevideo öffnen“ das Ergebnis prüfen. "
-                    "Die normale Ausgabe wurde nicht verändert."
-                )
-            else:
-                self.next_step.setText(
-                    "Probevideo nicht erfolgreich. Fehlerdetails unter "
-                    "„Technische Meldungen anzeigen“ prüfen."
-                )
-            self._completion_status = (status, self.next_step.text(), self.activity_detail.text())
+        return qt_job_feedback.finish_batch(self, payload)
 
     def _load_jobs(self) -> None:
-        self.table.setRowCount(len(self.jobs))
-        for row, job in enumerate(self.jobs):
-            for col, text in enumerate((str(job.index), job.audio.name, job.media.name, "Geprüft", "0 %")):
-                self.table.setItem(row, col, job_table_item(text, col))
-            duration = job.audio_info.duration
-            duration_text = f"{duration:.1f} Sekunden" if duration else "unbekannt"
-            self.table.item(row, 1).setToolTip(
-                f"Audio: {job.audio}\nAudiodauer: {duration_text}"
-            )
-            self.table.item(row, 2).setToolTip(
-                f"Medium: {job.media}\nAusgabe: {job.output.name}\nZiel: {job.output.parent}"
-            )
-        if self.jobs:
-            first = self.jobs[0]
-            self.pairing_summary_label.setText(
-                f"✓ {len(self.jobs)} Auftrag/Aufträge geprüft. "
-                f"Beispiel: {first.audio.name} + {first.media.name} → {first.output.name}. "
-                "Dateidetails stehen in den beiden Spalten als Hinweis bereit."
-            )
+        return qt_job_feedback.load_jobs(self)
 
     def _row_status(self, row: int, text: str, progress: str | None = None, *, failed: bool = False) -> None:
-        if 0 <= row < self.table.rowCount():
-            if self.table.item(row, 3) is None:
-                self.table.setItem(row, 3, QTableWidgetItem())
-            self.table.item(row, 3).setText(text)
-            if progress is not None:
-                if self.table.item(row, 4) is None:
-                    self.table.setItem(row, 4, QTableWidgetItem())
-                self.table.item(row, 4).setText(progress)
-            if failed:
-                for column in range(self.table.columnCount()):
-                    item = self.table.item(row, column)
-                    if item is not None:
-                        item.setBackground(QColor("#4a1722"))
-                        item.setForeground(QColor("#ffffff"))
-                        item.setToolTip("Auftrag fehlgeschlagen. Ergebnisprotokoll öffnen und Ursache prüfen.")
+        return qt_job_feedback.row_status(self, row, text, progress, failed=failed)
 
     def _write_log(self, message: str) -> None:
         if message.strip():

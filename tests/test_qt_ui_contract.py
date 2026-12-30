@@ -5,6 +5,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 QT_UI = ROOT / "src" / "videobatch_fast" / "qt_ui.py"
+QT_JOB_PANELS = QT_UI.with_name("qt_job_panels.py")
+QT_JOB_FEEDBACK = QT_UI.with_name("qt_job_feedback.py")
+QT_MEDIA_INDEX_ACTIONS = QT_UI.with_name("qt_media_index_actions.py")
 QT_THEME = ROOT / "src" / "videobatch_fast" / "qt_theme.py"
 QT_MEDIA_LIST = ROOT / "src" / "videobatch_fast" / "qt_media_list.py"
 QT_LOAD_DASHBOARD = ROOT / "src" / "videobatch_fast" / "qt_system_load_dashboard.py"
@@ -94,7 +97,7 @@ def test_qt_theme_exposes_high_visibility_accessibility_contract() -> None:
 def test_qt_dashboard_exposes_total_job_and_activity_feedback() -> None:
     source = "".join(
         path.read_text(encoding="utf-8")
-        for path in (QT_UI, QT_MAIN_LAYOUT, QT_WORKSPACE_LAYOUT, QT_UI_POLISH, DISPLAY_FORMATTING)
+        for path in (QT_UI, QT_JOB_PANELS, QT_JOB_FEEDBACK, QT_MAIN_LAYOUT, QT_WORKSPACE_LAYOUT, QT_UI_POLISH, DISPLAY_FORMATTING)
     )
     for token in (
         '("active", "Aktiv")',
@@ -283,7 +286,7 @@ def test_output_controls_keep_all_six_fields_in_responsive_settings() -> None:
 
 
 def test_visual_hierarchy_and_beginner_keyboard_workflow_are_explicit() -> None:
-    source = QT_UI.read_text(encoding="utf-8") + QT_UI_POLISH.read_text(encoding="utf-8") + QT_SOURCE_PANEL.read_text(encoding="utf-8")
+    source = QT_UI.read_text(encoding="utf-8") + QT_JOB_PANELS.read_text(encoding="utf-8") + QT_MEDIA_INDEX_ACTIONS.read_text(encoding="utf-8") + QT_UI_POLISH.read_text(encoding="utf-8") + QT_SOURCE_PANEL.read_text(encoding="utf-8")
     for token in (
         'text_label(hint, "panelHint", wrap=True)',
         '"ANALYSE"',
@@ -334,7 +337,7 @@ def test_result_preserving_refresh_propagates_through_qt_layers() -> None:
     assert 'self.job_progress.setFormat("Aufträge werden vorbereitet …")' in parity
     assert 'self.kpi_values["active"].setText("Prüfung")' in parity
     assert 'self.activity_detail.setText(f"Aktiv · prüfe {len(audios)} Auftrag/Aufträge mit FFprobe")' in parity
-    qt_ui = QT_UI.read_text(encoding="utf-8")
+    qt_ui = QT_UI.read_text(encoding="utf-8") + QT_JOB_FEEDBACK.read_text(encoding="utf-8")
     assert 'self.table.rowCount() - open_' in qt_ui
     assert 'self._row_status(row, "Nicht gestartet", "–")' in qt_ui
     assert 'output_dir = Path(self.output.text().strip()).expanduser()' in qt_ui

@@ -1,5 +1,21 @@
 from __future__ import annotations
 
+from .preview_cache_files import (
+    PREVIEW_CACHE_SUBDIR as PREVIEW_CACHE_SUBDIR,
+    PREVIEW_CACHE_MAX_BYTES as PREVIEW_CACHE_MAX_BYTES,
+    PREVIEW_CACHE_MAX_FILES as PREVIEW_CACHE_MAX_FILES,
+    PREVIEW_CACHE_MIN_FILE_BYTES as PREVIEW_CACHE_MIN_FILE_BYTES,
+    PREVIEW_CACHE_TEMP_SUFFIX as PREVIEW_CACHE_TEMP_SUFFIX,
+    PREVIEW_CACHE_STATUS_FILE as PREVIEW_CACHE_STATUS_FILE,
+    PREVIEW_CACHE_LOCK_SUBDIR as PREVIEW_CACHE_LOCK_SUBDIR,
+    PREVIEW_CACHE_LOCK_TIMEOUT_SECONDS as PREVIEW_CACHE_LOCK_TIMEOUT_SECONDS,
+    PREVIEW_CACHE_STALE_PARTIAL_SECONDS as PREVIEW_CACHE_STALE_PARTIAL_SECONDS,
+    _CACHE_KEY_LENGTH as _CACHE_KEY_LENGTH,
+    _CACHE_KEY_CHARS as _CACHE_KEY_CHARS,
+)
+
+from .preview_cache_files import PreviewError as PreviewError, _is_cache_key as _is_cache_key, _is_managed_preview as _is_managed_preview, _is_managed_partial as _is_managed_partial, _cache_entries as _cache_entries, _record_prune as _record_prune, _read_last_prune as _read_last_prune, preview_generation_lock as preview_generation_lock, _touch_cache_hit as _touch_cache_hit
+
 import fcntl
 import hashlib
 import os
@@ -20,23 +36,6 @@ from .bounded_process import run_bounded
 from .probe import classify_extension, ffmpeg_path, probe_media
 
 
-class PreviewError(RuntimeError):
-    pass
-
-
-PREVIEW_CACHE_SUBDIR = "previews"
-PREVIEW_CACHE_MAX_BYTES = 1024 * 1024 * 1024
-PREVIEW_CACHE_MAX_FILES = 2_000
-PREVIEW_CACHE_MIN_FILE_BYTES = 100
-PREVIEW_CACHE_TEMP_SUFFIX = ".partial"
-PREVIEW_CACHE_STATUS_FILE = ".last-prune"
-PREVIEW_CACHE_LOCK_SUBDIR = ".locks"
-PREVIEW_CACHE_LOCK_TIMEOUT_SECONDS = 35.0
-PREVIEW_CACHE_STALE_PARTIAL_SECONDS = 120.0
-_CACHE_KEY_LENGTH = 24
-_CACHE_KEY_CHARS = frozenset("0123456789abcdef")
-
-
 def preview_cache_directory() -> Path:
     directory = cache_dir() / PREVIEW_CACHE_SUBDIR
     directory.mkdir(parents=True, exist_ok=True)
@@ -49,63 +48,6 @@ def preview_cache_path(source: Path, width: int = 1280) -> Path:
         f"{source.resolve()}:{stat.st_mtime_ns}:{stat.st_size}:{width}".encode()
     ).hexdigest()[:_CACHE_KEY_LENGTH]
     return preview_cache_directory() / f"{digest}.png"
-
-
-def _is_cache_key(value: str) -> bool:
-    return len(value) == _CACHE_KEY_LENGTH and all(
-        character in _CACHE_KEY_CHARS for character in value
-    )
-
-
-def _is_managed_preview(path: Path) -> bool:
-    return path.suffix.lower() == ".png" and _is_cache_key(path.stem)
-
-
-def _is_managed_partial(path: Path) -> bool:
-    name = path.name
-    if not name.startswith(".") or not name.endswith(PREVIEW_CACHE_TEMP_SUFFIX):
-        return False
-    body = name[1 : -len(PREVIEW_CACHE_TEMP_SUFFIX)]
-    key, separator, process_id = body.partition(".png.")
-    return bool(separator) and _is_cache_key(key) and process_id.isdigit()
-
-
-def _cache_entries(directory: Path) -> list[tuple[Path, int, int]]:
-    entries: list[tuple[Path, int, int]] = []
-    try:
-        candidates = tuple(directory.iterdir())
-    except OSError:
-        return entries
-    for path in candidates:
-        if not _is_managed_preview(path) or not path.is_file():
-            continue
-        try:
-            stat = path.stat()
-        except OSError:
-            continue
-        entries.append((path, stat.st_size, stat.st_atime_ns))
-    return entries
-
-
-def _record_prune(directory: Path) -> str:
-    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    marker = directory / PREVIEW_CACHE_STATUS_FILE
-    temporary = marker.with_name(
-        f".{marker.name}.{os.getpid()}.{threading.get_ident()}{PREVIEW_CACHE_TEMP_SUFFIX}"
-    )
-    try:
-        temporary.write_text(stamp, encoding="utf-8")
-        os.replace(temporary, marker)
-    except OSError:
-        temporary.unlink(missing_ok=True)
-    return stamp
-
-
-def _read_last_prune(directory: Path) -> str:
-    try:
-        return (directory / PREVIEW_CACHE_STATUS_FILE).read_text(encoding="utf-8").strip()
-    except OSError:
-        return ""
 
 
 def preview_cache_status(
@@ -182,48 +124,6 @@ def prune_preview_cache(
     }
 
 
-@contextmanager
-def preview_generation_lock(
-    target: Path,
-    *,
-    timeout_seconds: float = PREVIEW_CACHE_LOCK_TIMEOUT_SECONDS,
-) -> Iterator[None]:
-    """Serialize generation for one cache key across threads and Kubuntu processes."""
-    lock_directory = target.parent / PREVIEW_CACHE_LOCK_SUBDIR
-    lock_path = lock_directory / f"{target.stem}.lock"
-    timeout = max(0.0, float(timeout_seconds))
-    try:
-        lock_directory.mkdir(parents=True, exist_ok=True)
-        handle = lock_path.open("a+b")
-    except OSError as exc:
-        raise PreviewError("Die Vorschau-Sperre konnte nicht sicher vorbereitet werden.") from exc
-
-    deadline = time.monotonic() + timeout
-    acquired = False
-    try:
-        while True:
-            try:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                acquired = True
-                break
-            except BlockingIOError as exc:
-                if time.monotonic() >= deadline:
-                    raise PreviewError(
-                        "Die identische Vorschau wird bereits erzeugt. Bitte erneut versuchen."
-                    ) from exc
-                time.sleep(0.05)
-            except OSError as exc:
-                raise PreviewError("Die Vorschau-Sperre konnte nicht aktiviert werden.") from exc
-        yield
-    finally:
-        if acquired:
-            try:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-            except OSError:
-                pass
-        handle.close()
-
-
 def clear_preview_cache(
     *,
     directory: Path | None = None,
@@ -272,16 +172,6 @@ def clear_preview_cache(
         "removed_partials": removed_partials,
         "skipped_busy": skipped_busy,
     }
-
-
-def _touch_cache_hit(path: Path) -> None:
-    try:
-        now = time.time_ns()
-        stat = path.stat()
-        if now - stat.st_atime_ns >= 60_000_000_000:
-            os.utime(path, ns=(now, stat.st_mtime_ns))
-    except OSError:
-        pass
 
 
 def _valid_preview_png(target: Path) -> bool:
