@@ -288,7 +288,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "53a557f56eceff4fc84e72c08d5c93d40d1a5e02",
+      "blob_sha1": "f01dfbda3416de6fea1032b3ecc303ba5333bdca",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -344,7 +344,7 @@
       "path": "README.md"
     },
     {
-      "blob_sha1": "4c6a299e1bb22dfe980a5e2e1965dc95afab4b88",
+      "blob_sha1": "d8b71498494090e250fbed0936b9943086ba1c4e",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -2423,7 +2423,7 @@
       "path": "scripts/release/stable_release.sh"
     },
     {
-      "blob_sha1": "ec0d1b3d0ed80aa4fc40716c09117dedd9234421",
+      "blob_sha1": "2f9988c579674cd479765db3ae8034e0d1e8b339",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -5062,7 +5062,7 @@
       "path": "tests/test_quality_toolchain_bundle_2_8_3_rc3.py"
     },
     {
-      "blob_sha1": "c28de37c68d7518c099f3c22d46da89a18d85b9f",
+      "blob_sha1": "929e49110e6f5947d7e0acda22555a07ac4dae80",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -5188,7 +5188,7 @@
       "path": "tests/test_recovery_consistency.py"
     },
     {
-      "blob_sha1": "e53511c4297d0bc9f986114ad8fc6270d8cecddc",
+      "blob_sha1": "2f379dd472d664456b0dde6b709ad1a4e4d4dcc3",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -5223,7 +5223,7 @@
       "path": "tests/test_release_finalization_rc9.py"
     },
     {
-      "blob_sha1": "7ed40872272bb51fb9a83d971aa73fa7ee8b0a94",
+      "blob_sha1": "59a1f7b2c2cb8728b343466f8820a7f02cbcca21",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -5244,7 +5244,7 @@
       "path": "tests/test_release_literal_hygiene.py"
     },
     {
-      "blob_sha1": "d28f4b89b79c96df7f71a843c30d20a174130c2a",
+      "blob_sha1": "ba859fa8cfc6b022c113ff8f732f62a0fd02a2b6",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -5279,7 +5279,7 @@
       "path": "tests/test_retry_queue_resilience.py"
     },
     {
-      "blob_sha1": "e6aaa9a208502c9b74975104f088546df6741896",
+      "blob_sha1": "ac859f4ae18146571f5d15d36dad205d122a443e",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -5314,7 +5314,7 @@
       "path": "tests/test_stable_promotion_guards.py"
     },
     {
-      "blob_sha1": "efa1a599e68c36ef870fcadc389ade4672c28ac7",
+      "blob_sha1": "546dd4bfc3306e042f823019224b1465ae795589",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
@@ -5363,7 +5363,7 @@
       "path": "tests/test_ui_ready_handshake_contract.py"
     },
     {
-      "blob_sha1": "6c2bebfd40a8cb7e64839e0415178f4e64a8dcdc",
+      "blob_sha1": "f7c7e664daf804701897a1f89293ca72d2c99b86",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",

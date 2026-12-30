@@ -403,6 +403,8 @@ def test_output_verification_contract_paths(tmp_path: Path) -> None:
 def test_preview_generation_and_recovery_paths(tmp_path: Path) -> None:
     from videobatch_fast.preview_service import PreviewError, build_preview, preview_cache_path
 
+    from image_fixtures import write_solid_png
+
     source = tmp_path / "source.mp4"
     source.write_bytes(b"source")
     with mock.patch("videobatch_fast.preview_service.cache_dir", return_value=tmp_path / "cache"):
@@ -413,15 +415,19 @@ def test_preview_generation_and_recovery_paths(tmp_path: Path) -> None:
 
     with pytest.raises(PreviewError, match="nicht erreichbar"):
         build_preview(tmp_path / "missing.mp4")
-    with mock.patch("videobatch_fast.preview_service.ffmpeg_path", return_value=""):
+    with (
+        mock.patch("videobatch_fast.preview_service.probe_media", return_value=MediaInfo(source, "video", width=640, height=480)),
+        mock.patch("videobatch_fast.preview_service.ffmpeg_path", return_value=""),
+    ):
         with pytest.raises(PreviewError, match="FFmpeg"):
             build_preview(source)
 
     cached = tmp_path / "cached.png"
-    cached.write_bytes(b"x" * 101)
+    write_solid_png(cached, (128, 96), "red")
     with (
         mock.patch("videobatch_fast.preview_service.ffmpeg_path", return_value="ffmpeg"),
         mock.patch("videobatch_fast.preview_service.preview_cache_path", return_value=cached),
+        mock.patch("videobatch_fast.preview_service.probe_media", return_value=MediaInfo(source, "video", width=640, height=480)),
     ):
         assert build_preview(source) == cached
 
@@ -435,14 +441,14 @@ def test_preview_generation_and_recovery_paths(tmp_path: Path) -> None:
             build_preview(source)
 
     def successful_run(command: list[str], **_kwargs: object) -> SimpleNamespace:
-        Path(command[-1]).write_bytes(b"p" * 101)
+        write_solid_png(Path(command[-1]), (128, 96), "red")
         return SimpleNamespace(returncode=0, stderr="")
 
     with (
         mock.patch("videobatch_fast.preview_service.ffmpeg_path", return_value="ffmpeg"),
         mock.patch("videobatch_fast.preview_service.preview_cache_path", return_value=target),
-        mock.patch("videobatch_fast.preview_service.probe_media", return_value=MediaInfo(source, "video")),
-        mock.patch("videobatch_fast.preview_service.subprocess.run", side_effect=successful_run) as runner,
+        mock.patch("videobatch_fast.preview_service.probe_media", return_value=MediaInfo(source, "video", width=640, height=480)),
+        mock.patch("videobatch_fast.preview_service.run_bounded", side_effect=successful_run) as runner,
     ):
         assert build_preview(source, 100) == target
     command = runner.call_args.args[0]
@@ -454,9 +460,9 @@ def test_preview_generation_and_recovery_paths(tmp_path: Path) -> None:
     with (
         mock.patch("videobatch_fast.preview_service.ffmpeg_path", return_value="ffmpeg"),
         mock.patch("videobatch_fast.preview_service.preview_cache_path", return_value=failed),
-        mock.patch("videobatch_fast.preview_service.probe_media", return_value=MediaInfo(source, "image")),
+        mock.patch("videobatch_fast.preview_service.probe_media", return_value=MediaInfo(source, "image", width=640, height=480)),
         mock.patch(
-            "videobatch_fast.preview_service.subprocess.run",
+            "videobatch_fast.preview_service.run_bounded",
             return_value=SimpleNamespace(returncode=1, stderr="erste Zeile\nletzte Ursache"),
         ),
     ):

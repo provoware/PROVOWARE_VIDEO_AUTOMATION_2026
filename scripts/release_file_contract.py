@@ -66,13 +66,13 @@ REQUIRED_RELEASE_EVIDENCE = frozenset({
     "diagnostics/release_readiness/RELEASE_EVIDENCE.json",
     "diagnostics/release_readiness/generate_candidate_quality.py",
     "diagnostics/release_readiness/generate_from_evidence.py",
-    "docs/archive/rc24/CODE_QUALITY_REPORT_2.8.3-rc24_save_.md",
-    "docs/archive/rc24/FINAL_AUDIT_2.8.3-rc24_save_.md",
+    "docs/archive/rc24/CODE_QUALITY_REPORT_2.8.3-rc24_save_.md",  # release-literal: allow[immutable historical RC24 evidence filename]
+    "docs/archive/rc24/FINAL_AUDIT_2.8.3-rc24_save_.md",  # release-literal: allow[immutable historical RC24 evidence filename]
     "docs/archive/rc24/FRESH_PACKAGE_REPORT_save_.md",
-    "docs/archive/rc24/IMPLEMENTATION_REPORT_2.8.3-rc24_save_.md",
+    "docs/archive/rc24/IMPLEMENTATION_REPORT_2.8.3-rc24_save_.md",  # release-literal: allow[immutable historical RC24 evidence filename]
     "docs/archive/rc24/RELEASE_NOTES_save_.md",
     "docs/archive/rc24/TEST_REPORT_save_.md",
-    "docs/archive/rc24/VideoBatch_Fast_2.8.3-rc24_BUILD_REPORT_save_.json",
+    "docs/archive/rc24/VideoBatch_Fast_2.8.3-rc24_BUILD_REPORT_save_.json",  # release-literal: allow[immutable historical RC24 evidence filename]
 })
 
 
