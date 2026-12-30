@@ -601,6 +601,117 @@ jobs:
           print("SAFE_QT_UI_READY_AND_CLEAN_SHUTDOWN_OK")
           PY
 
+      - name: Prepare verified private quality toolchain for offline update selftest
+        timeout-minutes: 10
+        env:
+          VIDEOBATCH_EXTERNAL_WHEELHOUSE: "1"
+          HOME: ${{ runner.temp }}/videobatch-start-normal/home
+          XDG_DATA_HOME: ${{ runner.temp }}/videobatch-start-normal/home/.local/share
+          XDG_STATE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/state
+          XDG_CONFIG_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/config
+          XDG_CACHE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/cache
+        run: |
+          set -Eeuo pipefail
+          python scripts/build_toolchain_wheelhouse.py --scope all
+          PIP_NO_INDEX=1 python scripts/toolchain.py install --scope quality --replace
+          PIP_NO_INDEX=1 python scripts/toolchain.py gate --scope quality
+
+      - name: Verify local update package, real Qt confirmation and rollback
+        timeout-minutes: 15
+        env:
+          HOME: ${{ runner.temp }}/videobatch-start-normal/home
+          XDG_DATA_HOME: ${{ runner.temp }}/videobatch-start-normal/home/.local/share
+          XDG_STATE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/state
+          XDG_CONFIG_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/config
+          XDG_CACHE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/cache
+          VIDEOBATCH_TEST_AUTO_CLOSE_MS: "1200"
+          VIDEOBATCH_DEBUG: "1"
+          PIP_NO_INDEX: "1"
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        run: |
+          set -Eeuo pipefail
+          unset VIDEOBATCH_INSTALL_ROOT VIDEOBATCH_PORTABLE_LAUNCHER VIDEOBATCH_PORTABLE \
+            VIDEOBATCH_RUNTIME_PYTHON VIDEOBATCH_QUALITY_PYTHON VIDEOBATCH_TOOLCHAIN_PYTHON
+          PYTHONPATH="$PWD/src" dbus-run-session -- python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import shutil
+          import subprocess
+          import sys
+          import zipfile
+          from pathlib import Path
+          from videobatch_fast.updates import apply_update_package
+
+          source = Path(os.environ["VIDEOBATCH_FRESH_PROJECT"])
+          base = Path(os.environ["RUNNER_TEMP"]) / "videobatch-update-lifecycle"
+          base.mkdir(exist_ok=True)
+          root = base / "install"
+          # Re-extract pristine bytes and restore the canonical ZIP modes.
+          # zipfile.extractall does not preserve executable permissions.
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"]) / "qt-fresh-package.zip") as archive:
+              for member in archive.infolist():
+                  relative = Path(member.filename).relative_to(source.name)
+                  target = root / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(archive.read(member))
+                  target.chmod((member.external_attr >> 16) & 0o777)
+          from videobatch_fast.updates import _release_manifest_snapshot
+          _release_manifest_snapshot(root)
+          manifest = (root / "RELEASE_MANIFEST.json").read_bytes()
+          package = base / "local-update.zip"
+          # Same-build rehearsal: exercise the real transaction without inventing
+          # a published version or changing the verified package payload.
+          with zipfile.ZipFile(package, "w") as archive:
+              archive.writestr("RELEASE_MANIFEST.json", manifest)
+              archive.writestr("update_manifest.json", json.dumps({
+                  "schema_version": 3, "version": "2.8.3-rc24",
+                  "channel": "release-candidate", "compatible_from": ["2.8.3-rc24"],
+                  "files": [{"path": "RELEASE_MANIFEST.json", "operation": "replace",
+                             "sha256": hashlib.sha256(manifest).hexdigest(), "mode": "0o644"}],
+              }))
+          old = root.stat().st_ino
+          protected = base / "original.mp4"
+          protected.write_bytes(b"untouched")
+          result = apply_update_package(package, root, "2.8.3-rc24", timeout=240)
+          if not result.success and result.report:
+              print(Path(result.report).read_text(), flush=True)
+          assert result.success, result.message
+          journal = base / ".install.update_pending.json"
+          assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
+          assert Path(result.backup).stat().st_ino == old
+          assert root.stat().st_ino != old
+          # Invoke the actual external rescue entrypoint, outside the exchanged tree.
+          run = subprocess.run(["bash", str(base / "install-SICHER-STARTEN.sh"), "--check-only"],
+                               cwd=root, capture_output=True, text=True, timeout=120)
+          print(run.stdout, run.stderr)
+          assert run.returncode == 0
+          assert "Update-Erststart bestätigt" in run.stdout
+          assert not journal.exists()
+          assert Path(result.backup).stat().st_ino == old
+          assert protected.read_bytes() == b"untouched"
+          report = json.loads(Path(result.report).read_text())
+          assert report["returncode"] == 0 and report["candidate_unchanged"]
+          # Second transaction: inject a broken entrypoint only AFTER the
+          # verified candidate is activated, modeling a post-install fault.
+          old = root.stat().st_ino
+          result = apply_update_package(package, root, "2.8.3-rc24", timeout=240)
+          if not result.success and result.report:
+              print(Path(result.report).read_text(), flush=True)
+          assert result.success, result.message
+          assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
+          (root / "scripts/debug_launcher.py").write_text("raise SystemExit(57)\n")
+          run = subprocess.run(["bash", str(base / "install-SICHER-STARTEN.sh"), "--check-only"],
+                               cwd=root, capture_output=True, text=True, timeout=120)
+          print(run.stdout, run.stderr)
+          assert run.returncode == 0
+          assert "bestätigte Vorversion wiederhergestellt" in run.stdout
+          assert "Die Anwendung wurde regulär beendet." in run.stdout
+          assert root.stat().st_ino == old
+          assert not journal.exists()
+          assert protected.read_bytes() == b"untouched"
+          PY
+
       - name: Upload compositor and launcher diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

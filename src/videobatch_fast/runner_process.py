@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .runner_progress import _ProgressState as _ProgressState
+
 import queue
 import subprocess
 import threading
@@ -16,22 +18,6 @@ CancelCallback = Callable[[], bool]
 ProcessCallback = Callable[[subprocess.Popen[str] | None], None]
 TerminateCallback = Callable[[subprocess.Popen[str]], int]
 CpuTicksCallback = Callable[[int], int]
-
-
-@dataclass(slots=True)
-class _ProgressState:
-    started: float
-    duration: float
-    out_time: float = 0.0
-    speed: str = ""
-    frame: int | None = None
-    fps: float | None = None
-    last_progress: float = 0.0
-    last_ticks: int = 0
-    last_size: int = 0
-    warned: bool = False
-    watchdog_message: str = ""
-    values: dict[str, str] = field(default_factory=dict)
 
 
 class ProcessExecution:

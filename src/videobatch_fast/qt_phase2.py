@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import qt_dialog_panel
+
 import shutil
 import sys
 import threading
@@ -91,43 +93,7 @@ class VideoBatchQtPhase2Window(SelectionPreviewMixin, VideoBatchQtWindow):
         self.resizeDocks([self.phase2_dock], [470], Qt.Orientation.Horizontal)
 
     def _dialogs_panel(self) -> QWidget:
-        panel = QWidget()
-        layout = QVBoxLayout(panel)
-        intro = QLabel(
-            "Native Qt-Dialoge. Die bisherigen Tk-Dialoge bleiben nur im Legacy-Pfad "
-            "und werden vom Phase-2-Start nicht benötigt."
-        )
-        intro.setObjectName("subtitle")
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
-
-        grid = QGridLayout()
-        buttons = (
-            ("Audio-Browser", self._browse_audio),
-            ("Medien-Browser", self._browse_media),
-            ("Plugin-Freigabe", self._show_plugin_dialog),
-            ("Plugin-Entscheidung", self._show_plugin_decision),
-            ("Update-Assistent", self._show_update_dialog),
-            ("Recovery", self._show_recovery_dialog),
-            ("Ablageprüfung", self._show_archive_dialog),
-            ("Visuelle Freigabe", self._show_visual_approval),
-        )
-        for index, (label, callback) in enumerate(buttons):
-            button = QPushButton(label)
-            button.clicked.connect(callback)
-            grid.addWidget(button, index // 2, index % 2)
-        layout.addLayout(grid)
-
-        note = QLabel(
-            "Hinweis: Die Dialoge führen nur die Entscheidung. "
-            "Dateiänderungen, Updates, Recovery oder Signaturen werden weiterhin "
-            "durch die bestehenden geprüften Core-Services ausgeführt."
-        )
-        note.setObjectName("subtitle")
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        layout.addStretch()
-        return panel
+        return qt_dialog_panel.dialogs_panel(self)
 
     def _connect_phase2(self) -> None:
         self.audio.currentItemChanged.connect(lambda *_args: self._preview_audio_selection())

@@ -10,6 +10,7 @@ SRC = ROOT / "src" / "videobatch_fast"
 PHASE3_FILES = (
     SRC / "qt_phase3.py",
     SRC / "qt_phase3_components.py",
+    SRC / "qt_project_workspace.py",
 )
 
 
@@ -255,6 +256,8 @@ def test_remote_safe_mode_reuses_verified_runtime_without_leaving_its_test_home(
 def test_beginner_main_flow_has_global_controls_and_clear_navigation() -> None:
     source = (
         _text(SRC / "qt_ui.py")
+        + _text(SRC / "qt_job_panels.py")
+        + _text(SRC / "qt_job_feedback.py")
         + _text(SRC / "qt_main_layout.py")
         + _text(SRC / "qt_workspace_layout.py")
         + _text(SRC / "qt_source_panel.py")

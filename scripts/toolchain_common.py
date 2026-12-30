@@ -134,6 +134,25 @@ def toolchain_cache_key(root: Path = ROOT) -> str:
     return digest.hexdigest()[:20]
 
 
+def resolve_wheelhouse_path(contract: dict[str, Any], root: Path = ROOT) -> Path:
+    """Keep legacy storage unless managed external storage is explicitly selected."""
+    if os.environ.get("VIDEOBATCH_EXTERNAL_WHEELHOUSE") != "1":
+        return root / contract["paths"]["wheelhouse"]
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    if not base.is_absolute() or ".." in base.parts:
+        raise ValueError("Wheelhouse-Datenpfad muss absolut und eindeutig sein.")
+    path = base / "VideoBatchFast" / "wheelhouses" / (
+        toolchain_cache_key(root) + "-" + hashlib.sha256(
+            str(contract["contract_id"]).encode("utf-8")
+        ).hexdigest()[:16]
+    )
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise ValueError("Symbolischer Link im verwalteten Wheelhouse-Pfad.")
+    if path.is_relative_to(root.resolve()) or root.resolve().is_relative_to(path):
+        raise ValueError("Wheelhouse muss außerhalb des Installationsordners liegen.")
+    return path
+
+
 def build_manifest(wheelhouse: Path, *, root: Path = ROOT) -> dict[str, Any]:
     wheels: list[dict[str, Any]] = []
     for path in sorted(wheelhouse.glob("*.whl")):

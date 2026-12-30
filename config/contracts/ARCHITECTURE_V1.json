@@ -21,7 +21,15 @@
     "src/videobatch_fast/qt_phase2.py",
     "src/videobatch_fast/qt_phase3.py",
     "src/videobatch_fast/qt_phase2_components.py",
-    "src/videobatch_fast/qt_phase3_components.py"
+    "src/videobatch_fast/qt_phase3_components.py",
+    "src/videobatch_fast/qt_job_panels.py",
+    "src/videobatch_fast/qt_job_feedback.py",
+    "src/videobatch_fast/qt_media_index_actions.py",
+    "src/videobatch_fast/qt_dialog_panel.py",
+    "src/videobatch_fast/qt_waveform_view.py",
+    "src/videobatch_fast/qt_media_browser_layout.py",
+    "src/videobatch_fast/qt_media_browser_thumbnails.py",
+    "src/videobatch_fast/qt_project_workspace.py"
   ],
   "forbidden_in_active_gui": [
     "tkinter",

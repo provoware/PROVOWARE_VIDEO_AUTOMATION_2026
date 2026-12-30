@@ -19,6 +19,7 @@ from toolchain_common import (
     load_contract,
     publish_directory,
     safe_remove_tree,
+    resolve_wheelhouse_path,
     verify_wheelhouse,
     write_manifest,
     write_resolved_lock,
@@ -234,7 +235,7 @@ def main() -> int:
     if not online_authorized(index_url):
         return 4
 
-    output = (args.output or ROOT / contract["paths"]["wheelhouse"]).resolve(strict=False)
+    output = args.output.resolve(strict=False) if args.output else resolve_wheelhouse_path(contract)
     output.parent.mkdir(parents=True, exist_ok=True)
     staging: Path | None = None
 

@@ -12,6 +12,11 @@ from pathlib import Path
 import pytest
 
 from scripts import package_release
+from scripts.release_file_contract import (
+    REQUIRED_RELEASE_EVIDENCE,
+    candidate_release_files,
+    selected_release_files,
+)
 
 
 def _fixture_project(root: Path) -> dict:
@@ -127,3 +132,35 @@ def test_real_checkout_package_extracts_and_cli_help_runs(tmp_path: Path, monkey
     )
     assert output.returncode == 0, output.stderr
     assert "VideoBatch Fast" in output.stdout
+    assert REQUIRED_RELEASE_EVIDENCE <= {Path(name).relative_to(prefix).as_posix() for name in members}
+    result = subprocess.run(
+        [sys.executable, str(extracted / "scripts/render_release_docs.py"), "--check"],
+        cwd=extracted, text=True, capture_output=True, check=False, timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_exact_evidence_allowlist_excludes_private_diagnostics_and_history(tmp_path: Path) -> None:
+    denied = {
+        "diagnostics/private.log",
+        "diagnostics/release_readiness/extra.json",
+        "diagnostics/release_readiness/nested/RELEASE_EVIDENCE.json",
+        "docs/archive/rc24/private.txt",
+        "docs/archive/release-history/old.md",
+        "other/diagnostics/release_readiness/RELEASE_EVIDENCE.json",
+    }
+    for relative in REQUIRED_RELEASE_EVIDENCE | denied:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("fixture", encoding="utf-8")
+    for select in (selected_release_files, candidate_release_files):
+        assert {p.relative_to(tmp_path).as_posix() for p in select(tmp_path)} == REQUIRED_RELEASE_EVIDENCE
+
+
+def test_candidate_rejects_link_at_allowlisted_evidence_path(tmp_path: Path) -> None:
+    path = tmp_path / "diagnostics/release_readiness/RELEASE_EVIDENCE.json"
+    path.parent.mkdir(parents=True)
+    path.symlink_to(tmp_path / "absent")
+    assert path not in selected_release_files(tmp_path)
+    with pytest.raises(OSError, match="Nichtregulärer Eintrag"):
+        candidate_release_files(tmp_path)

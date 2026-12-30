@@ -335,6 +335,7 @@ Dort findest du zusätzliche Werkzeuge und die **Schnellnotiz**. Sie ist praktis
 |---|---|
 | Schnell die Dokumentation prüfen | `bash ./scripts/dev/test.sh --docs` |
 | Kernfunktionen prüfen | `bash ./scripts/dev/test.sh --core` |
+| Modulgrenzen prüfen | `python3 scripts/architecture_audit.py` |
 | Lokale Qualitätsprüfung | `bash ./scripts/dev/verify_release.sh` |
 | Strenge Prüfung des finalen Kandidaten | `bash ./scripts/dev/verify_release.sh --strict` |
 

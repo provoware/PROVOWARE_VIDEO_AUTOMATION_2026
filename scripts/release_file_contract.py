@@ -54,6 +54,28 @@ EXCLUDE_FILES = frozenset(
 )
 
 
+# Only immutable evidence and the generators required by the strict update
+# selftest may cross the diagnostics/archive exclusion. Never allow whole
+# directories: local logs and unrelated historical artifacts are not payload.
+REQUIRED_RELEASE_EVIDENCE = frozenset({
+    "diagnostics/release_readiness/CANDIDATE_PR240_CI_EVIDENCE.json",
+    "diagnostics/release_readiness/CANDIDATE_PR240_QUALITY_STATUS.json",
+    "diagnostics/release_readiness/HISTORICAL_RC24_RELEASE_MANIFEST.json",
+    "diagnostics/release_readiness/KUBUNTU_OPERATOR_ACCEPTANCE_2026-09-29.json",
+    "diagnostics/release_readiness/LONG_RENDER_OPERATOR_ACCEPTANCE_2026-09-29.json",
+    "diagnostics/release_readiness/RELEASE_EVIDENCE.json",
+    "diagnostics/release_readiness/generate_candidate_quality.py",
+    "diagnostics/release_readiness/generate_from_evidence.py",
+    "docs/archive/rc24/CODE_QUALITY_REPORT_2.8.3-rc24_save_.md",
+    "docs/archive/rc24/FINAL_AUDIT_2.8.3-rc24_save_.md",
+    "docs/archive/rc24/FRESH_PACKAGE_REPORT_save_.md",
+    "docs/archive/rc24/IMPLEMENTATION_REPORT_2.8.3-rc24_save_.md",
+    "docs/archive/rc24/RELEASE_NOTES_save_.md",
+    "docs/archive/rc24/TEST_REPORT_save_.md",
+    "docs/archive/rc24/VideoBatch_Fast_2.8.3-rc24_BUILD_REPORT_save_.json",
+})
+
+
 class ReleaseFileSelectionError(RuntimeError):
     """Raised when a Git-backed release source set cannot be determined safely."""
 
@@ -65,7 +87,7 @@ def included_release_path(root: Path, path: Path) -> bool:
         return False
     if path.suffix in EXCLUDE_SUFFIXES:
         return False
-    if any(part in EXCLUDE_PARTS for part in rel.parts):
+    if rel.as_posix() not in REQUIRED_RELEASE_EVIDENCE and any(part in EXCLUDE_PARTS for part in rel.parts):
         return False
     if any(part.startswith("dist-matrix-") for part in rel.parts):
         return False

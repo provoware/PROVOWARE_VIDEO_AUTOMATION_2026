@@ -15,7 +15,7 @@ def test_ctrl_mousewheel_uses_existing_area_zoom_and_reaches_200_percent():
 
 
 def test_dashboard_has_compact_density_and_compact_appearance_controls():
-    source = _read("src/videobatch_fast/canonical_dashboard_mixin.py")
+    source = _read("src/videobatch_fast/canonical_dashboard_mixin.py") + _read("src/videobatch_fast/canonical_dashboard_appearance.py")
     assert 'density = "compact" if int(height) < 690 else "comfortable"' in source
     assert 'self._dashboard_source_tree.configure(height=4 if compact else 7)' in source
     assert 'self._dashboard_queue_tree.configure(height=5 if compact else 8)' in source
