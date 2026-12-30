@@ -124,6 +124,9 @@
     "docs/TODO.md": {
       "category": "internal"
     },
+    "docs/UI_AUDIT_20261102.md": {
+      "category": "technical"
+    },
     "docs/VIDEOBATCH_CP_UX_IMPLEMENTIERUNGSSTAND_2026.md": {
       "category": "internal"
     },
@@ -147,6 +150,24 @@
     },
     "docs/WORKSPACE_VISUAL_REGRESSION.md": {
       "category": "technical"
+    },
+    "docs/archive/rc24/CODE_QUALITY_REPORT_2.8.3-rc24_save_.md": {
+      "category": "historical"
+    },
+    "docs/archive/rc24/FINAL_AUDIT_2.8.3-rc24_save_.md": {
+      "category": "historical"
+    },
+    "docs/archive/rc24/FRESH_PACKAGE_REPORT_save_.md": {
+      "category": "historical"
+    },
+    "docs/archive/rc24/IMPLEMENTATION_REPORT_2.8.3-rc24_save_.md": {
+      "category": "historical"
+    },
+    "docs/archive/rc24/RELEASE_NOTES_save_.md": {
+      "category": "historical"
+    },
+    "docs/archive/rc24/TEST_REPORT_save_.md": {
+      "category": "historical"
     },
     "docs/design/PROVOWARE_RESPONSIVE_GRID_V1.md": {
       "category": "technical"
@@ -255,9 +276,6 @@
       "category": "technical"
     },
     "toolchain_wheelhouse/README.md": {
-      "category": "technical"
-    },
-    "docs/UI_AUDIT_20261102.md": {
       "category": "technical"
     }
   },
