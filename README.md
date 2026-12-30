@@ -108,6 +108,8 @@ bash ./STARTEN.sh
 <details>
 <summary>Technischer Entwicklungsstand und offene Endabnahmen</summary>
 
+> **Update-Abnahme #352/#353:** #352 wurde integriert, obwohl der vollständige Qt6-Update-Lauf fehlschlug. Der Nachfolge-PR #353 korrigiert die 27 Befunde des internen Qualitätsgates. Erst ein erfolgreicher unveränderter Paket-Selbsttest, der reale Qt-Erststart und der nachgewiesene Rückfall auf die Vorversion erlauben die Integrationsfreigabe. Bis dahin bleibt der Update-Lebenszyklus offen.
+
 > Entwicklungsprüfung #344: Update-Recovery bei Prozessabbruch, vollem Datenträger und umgeleiteten Pfaden; Integriert in b14f52c; reale Endabnahme noch offen.
 
 > Entwicklungsprüfung #345: Native Qt-Aufnahmen bleiben unverändert; historische Tk-Aufnahmen werden auf XComposite umgestellt. EXIF wird ohne Bilddekodierung nativ gelesen, der Qt-Decoder ist alleiniger Vorschaupfad und Pillow ist aus den Laufzeit-Locks entfernt. Integriert in be4a0c8 nach grüner CI und Audit; KDE/XWayland-Endabnahme bleibt offen.

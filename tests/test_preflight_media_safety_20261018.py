@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from types import SimpleNamespace
+from subprocess import CompletedProcess
 
 from videobatch_fast import probe
 from videobatch_fast.command_builder import build_command
@@ -13,8 +13,8 @@ from videobatch_fast.models import BatchOptions, MediaInfo, PairJob
 def test_unreadable_stream_is_never_accepted_by_extension(monkeypatch) -> None:
     probe.probe_media_cached.cache_clear()
     monkeypatch.setattr(probe, "ffprobe_path", lambda: "/usr/bin/ffprobe")
-    monkeypatch.setattr(probe.subprocess, "run", lambda *_a, **_kw: SimpleNamespace(
-        stdout=json.dumps({"streams": [], "format": {"duration": "4"}})
+    monkeypatch.setattr(probe, "run_bounded", lambda command, **_kw: CompletedProcess(
+        command, 0, stdout=json.dumps({"streams": [], "format": {"duration": "4"}})
     ))
     image = probe.probe_media_cached("/tmp/suspicious.png", 5, 100)
     assert image.kind == "unknown"
@@ -24,8 +24,8 @@ def test_unreadable_stream_is_never_accepted_by_extension(monkeypatch) -> None:
 def test_variable_video_frame_rate_is_an_advisory_flag(monkeypatch) -> None:
     probe.probe_media_cached.cache_clear()
     monkeypatch.setattr(probe, "ffprobe_path", lambda: "/usr/bin/ffprobe")
-    monkeypatch.setattr(probe.subprocess, "run", lambda *_a, **_kw: SimpleNamespace(
-        stdout=json.dumps({"streams": [{"codec_type": "video",
+    monkeypatch.setattr(probe, "run_bounded", lambda command, **_kw: CompletedProcess(
+        command, 0, stdout=json.dumps({"streams": [{"codec_type": "video",
                            "codec_name": "h264", "width": 641, "height": 479,
                            "r_frame_rate": "30/1", "avg_frame_rate": "20/1"}],
                            "format": {"duration": "6"}})
