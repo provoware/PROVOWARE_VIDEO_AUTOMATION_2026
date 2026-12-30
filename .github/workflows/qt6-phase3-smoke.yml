@@ -632,8 +632,18 @@ jobs:
           base = Path(os.environ["RUNNER_TEMP"]) / "videobatch-update-lifecycle"
           base.mkdir(exist_ok=True)
           root = base / "install"
-          shutil.copytree(source, root)
-          manifest = (source / "RELEASE_MANIFEST.json").read_bytes()
+          # Re-extract pristine bytes and restore the canonical ZIP modes.
+          # zipfile.extractall does not preserve executable permissions.
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"]) / "qt-fresh-package.zip") as archive:
+              for member in archive.infolist():
+                  relative = Path(member.filename).relative_to(source.name)
+                  target = root / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(archive.read(member))
+                  target.chmod((member.external_attr >> 16) & 0o777)
+          from videobatch_fast.updates import _release_manifest_snapshot
+          _release_manifest_snapshot(root)
+          manifest = (root / "RELEASE_MANIFEST.json").read_bytes()
           package = base / "local-update.zip"
           # Same-build rehearsal: exercise the real transaction without inventing
           # a published version or changing the verified package payload.
@@ -654,8 +664,8 @@ jobs:
           assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
           assert Path(result.backup).stat().st_ino == old
           assert root.stat().st_ino != old
-          # STARTEN.sh must dispatch through the installed independent starter.
-          run = subprocess.run(["bash", str(root / "STARTEN.sh"), "--check-only"],
+          # Invoke the actual external rescue entrypoint, outside the exchanged tree.
+          run = subprocess.run(["bash", str(base / "install-SICHER-STARTEN.sh"), "--check-only"],
                                cwd=root, capture_output=True, text=True, timeout=120)
           print(run.stdout, run.stderr)
           assert run.returncode == 0
@@ -672,7 +682,7 @@ jobs:
           assert result.success, result.message
           assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
           (root / "scripts/debug_launcher.py").write_text("raise SystemExit(57)\n")
-          run = subprocess.run(["bash", str(root / "STARTEN.sh"), "--check-only"],
+          run = subprocess.run(["bash", str(base / "install-SICHER-STARTEN.sh"), "--check-only"],
                                cwd=root, capture_output=True, text=True, timeout=120)
           print(run.stdout, run.stderr)
           assert run.returncode == 0
