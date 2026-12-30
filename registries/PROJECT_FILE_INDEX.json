@@ -288,7 +288,7 @@
       "path": ".github/workflows/pr-ancestry-target-guard.yml"
     },
     {
-      "blob_sha1": "405c9f3465665472c47ea85729b9abdcf2424715",
+      "blob_sha1": "53a557f56eceff4fc84e72c08d5c93d40d1a5e02",
       "category": "automation",
       "lifecycle": "development",
       "mode": "100644",
@@ -344,7 +344,7 @@
       "path": "README.md"
     },
     {
-      "blob_sha1": "07fd6b15036587e05eb760b196140586061d0215",
+      "blob_sha1": "a3fff8793ac00cd843dc9e9f7fe19914f217fd26",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -2108,7 +2108,7 @@
       "path": "scripts/build_stable_update.py"
     },
     {
-      "blob_sha1": "7932c92a37545e13130d1368f1710d0dd5afbb5a",
+      "blob_sha1": "4b6f25ec1c9238bda69629b0c0aeb95620404d2b",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -2521,14 +2521,14 @@
       "path": "scripts/test_workspace_layout_profiles_gui.py"
     },
     {
-      "blob_sha1": "0ff4061343b43f2ae5c86ced45405fbfba9a2088",
+      "blob_sha1": "4616235ed6d6150158f8425f7ac453ac9331fc18",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
       "path": "scripts/toolchain.py"
     },
     {
-      "blob_sha1": "854a2ffe9877d409cfef77dddb02e07d504d00a8",
+      "blob_sha1": "c2bd7298574d531230004bfdac3055e96b82f3fa",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -3774,7 +3774,7 @@
       "path": "src/videobatch_fast/update_validation.py"
     },
     {
-      "blob_sha1": "70be363a900a1c204e6a64110b46da436501c16c",
+      "blob_sha1": "f8987d2b7d9e102bda8f749a3f4103160d2d31cd",
       "category": "application",
       "lifecycle": "active",
       "mode": "100644",
@@ -5083,7 +5083,7 @@
       "path": "tests/test_ui_ready_handshake_contract.py"
     },
     {
-      "blob_sha1": "15f51fb397e55eca07daeaacf1f78dd82761fde0",
+      "blob_sha1": "6c2bebfd40a8cb7e64839e0415178f4e64a8dcdc",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
