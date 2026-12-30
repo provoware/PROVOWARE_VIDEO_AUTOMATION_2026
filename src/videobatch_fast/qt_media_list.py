@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .qt_media_display import media_size_text as media_size_text, media_path_display_text as media_path_display_text, media_path_sort_key as media_path_sort_key
+
 from datetime import datetime
 from pathlib import Path
 
@@ -20,41 +22,6 @@ SORT_MODES = (
 IMAGE_THUMBNAIL_EXTS = {
     ".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp",
 }
-
-
-def media_size_text(size: int) -> str:
-    value = float(max(0, size))
-    units = ("B", "KB", "MB", "GB", "TB")
-    for unit in units:
-        if value < 1024.0 or unit == units[-1]:
-            return f"{value:.1f} {unit}"
-        value /= 1024.0
-    return f"{value:.1f} TB"
-
-
-def media_path_display_text(path: Path) -> str:
-    try:
-        stat = path.stat()
-        changed = datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M")
-        return f"{path.name}\n{media_size_text(stat.st_size)} · geändert {changed}"
-    except OSError:
-        return f"{path.name}\nGröße / Änderungsdatum nicht verfügbar"
-
-
-def media_path_sort_key(path: Path, mode: str) -> tuple[object, ...]:
-    try:
-        stat = path.stat()
-        modified = float(stat.st_mtime)
-        size = int(stat.st_size)
-    except OSError:
-        modified = 0.0
-        size = -1
-    stable = (path.name.casefold(), str(path).casefold())
-    if mode == "modified":
-        return (-modified, *stable)
-    if mode == "size":
-        return (-size, *stable)
-    return stable
 
 
 class DropList(QListWidget):
@@ -251,4 +218,3 @@ class DropList(QListWidget):
             window.next_step.setText(
                 "Sortierung geändert: nur die Ansicht. Die Produktionsreihenfolge bleibt unverändert."
             )
-

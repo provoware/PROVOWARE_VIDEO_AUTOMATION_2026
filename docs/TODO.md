@@ -2,7 +2,7 @@
 
 ## P1 · Architekturprüfung vor #352 (30.12.2026)
 
-- [ ] #257/#352 – Zwölf überschrittene Modulgrenzen funktionserhaltend auf getrennte GUI-, Cache-, Diagnose- und Identitätsmodule verteilen. Lokaler Architektur-Audit: 12 → 0 Befunde; Altgrenzen gesenkt, zwei Standardgrenzen wieder erreicht. Qt-/Wayland- und vollständige Update-/Rollback-CI sowie Main-Nachprüfung bleiben offen. Historische Qualitätsprobleme werden nicht als behoben ausgegeben.
+- [ ] #257/#352 – Zwölf überschrittene Modulgrenzen funktionserhaltend auf getrennte GUI-, Cache-, Diagnose- und Identitätsmodule verteilen. Lokaler Architektur-Audit: 12 → 0 Befunde; Altgrenzen gesenkt, zwei Standardgrenzen wieder erreicht. Qt-/Wayland- und vollständige Update-/Rollback-CI sowie Main-Nachprüfung bleiben offen. Nachlauf: 27 interne Qualitätsbefunde reproduziert und funktionserhaltend durch Modulaufteilungen, echte Lock-Pfade und gesenkte Altgrenzen behoben; internes Gate lokal 0 Befunde, maximale Komplexität 30. Vollständiger Update-/Qt-Erststart- und Rückfallnachweis ist weiterhin Pflicht.
 
 ## P0 · Update-Journal #255 – eindeutige Wiederherstellungsdaten (09.12.2026)
 

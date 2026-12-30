@@ -91,6 +91,20 @@ def probe_media_cached(path_text: str, mtime_ns: int, size: int) -> MediaInfo:
     except (TypeError, ValueError):
         duration = None
     stream = video or audio or {}
+    rate_differs = _variable_frame_rate(video, kind)
+    return MediaInfo(
+        path=path,
+        kind=kind,
+        duration=duration,
+        codec=str(stream.get("codec_name") or ""),
+        width=int(stream["width"]) if stream.get("width") else None,
+        height=int(stream["height"]) if stream.get("height") else None,
+        size_bytes=size,
+        variable_frame_rate=rate_differs,
+    )
+
+
+def _variable_frame_rate(video, kind) -> bool:
     rate_differs = False
     if video and kind == "video":
         try:
@@ -103,16 +117,8 @@ def probe_media_cached(path_text: str, mtime_ns: int, size: int) -> MediaInfo:
             )
         except (ValueError, ZeroDivisionError, OverflowError):
             rate_differs = False
-    return MediaInfo(
-        path=path,
-        kind=kind,
-        duration=duration,
-        codec=str(stream.get("codec_name") or ""),
-        width=int(stream["width"]) if stream.get("width") else None,
-        height=int(stream["height"]) if stream.get("height") else None,
-        size_bytes=size,
-        variable_frame_rate=rate_differs,
-    )
+    return rate_differs
+
 
 
 def probe_media(path: Path) -> MediaInfo:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from source_contract import contract_source
 
 import pytest
 
@@ -46,10 +47,10 @@ def test_output_shortcut_opens_page_before_focusing(monkeypatch, tmp_path, zoom)
 
 
 def test_responsive_layout_contract_is_readable_without_horizontal_scrolling():
-    source = (ROOT / "src/videobatch_fast/qt_source_panel.py").read_text(encoding="utf-8")
-    main = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
-    footer = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
-    theme = (ROOT / "src/videobatch_fast/qt_theme.py").read_text(encoding="utf-8")
+    source = contract_source(ROOT / "src/videobatch_fast/qt_source_panel.py")
+    main = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
+    footer = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
+    theme = contract_source(ROOT / "src/videobatch_fast/qt_theme.py")
     assert "class ResponsiveSourceColumns(QWidget)" in source
     assert "ScrollBarAlwaysOff" in source
     assert "scroll.setWidget(panel)" in source
@@ -142,8 +143,8 @@ def test_grid_reroutes_on_zoom_and_settings_keep_each_field(monkeypatch):
 
 def test_main_window_uses_800_by_600_contract() -> None:
     source = (ROOT / "src/videobatch_fast/qt_ui.py").read_text(encoding="utf-8")
-    layout = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
-    footer = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
+    layout = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
+    footer = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
     assert "self.setMinimumSize(800, 600)" in source
     assert "self.setMinimumSize(980, 640)" not in source
     assert 'header.addWidget(dashboard, 2, 0, 1, 4)' in layout
@@ -287,7 +288,7 @@ def test_action_controls_wrap_and_preserve_buttons(monkeypatch, zoom: int) -> No
 
 def test_compact_header_keeps_status_load_meters_zoom_and_menu() -> None:
     """U1 must save a full header row without hiding operational information."""
-    source = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
+    source = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
     assert "heading.addWidget(title, alignment=Qt.AlignmentFlag.AlignVCenter)" in source
     assert "compact_brand = value >= 150 and window.width() <= 1100" in source
     assert "heading.addWidget(window.status, alignment=Qt.AlignmentFlag.AlignVCenter)" in source
@@ -297,7 +298,7 @@ def test_compact_header_keeps_status_load_meters_zoom_and_menu() -> None:
     assert "dashboard_row = QHBoxLayout(dashboard)" in source
     assert "dashboard_row.addWidget(window.load_dashboard.frame)" in source
     assert "dashboard_row.addWidget(window.progress_dashboard, 1)" in source
-    footer_source = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
+    footer_source = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
     assert "window.next_step.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)" in footer_source
     for existing_contract in (
         'window.status.setAccessibleDescription(',
@@ -373,9 +374,9 @@ def test_media_import_actions_stay_above_scrolling_lists_and_keep_callbacks(monk
 
 
 def test_media_toolbar_route_contract_and_existing_ordering_are_preserved():
-    source = (ROOT / "src/videobatch_fast/qt_source_panel.py").read_text(encoding="utf-8")
-    main = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
-    routes = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
+    source = contract_source(ROOT / "src/videobatch_fast/qt_source_panel.py")
+    main = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
+    routes = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
     assert "outer.addWidget(window.media_import_bar)" in main
     assert 'import_bar.setVisible(page_key == "media")' in routes
     assert "window._source_import_buttons.append(add)" in source
@@ -428,8 +429,8 @@ def test_u3_output_uses_exactly_one_vertical_scroll_area(monkeypatch):
 
 
 def test_u3_real_output_page_retains_all_controls_and_routing():
-    source = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
-    workspace = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
+    source = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
+    workspace = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
     assert "window.settings_view = window.settings_grid" in source
     assert "settings_view.setMaximumHeight(140)" not in source
     assert 'output_scroll.setObjectName("outputPageScroll")' in workspace
@@ -496,8 +497,8 @@ def test_u4_primary_production_actions_stay_in_viewport_at_high_zoom(monkeypatch
 
 
 def test_u4_footer_keeps_probe_and_results_in_existing_scroll_area():
-    source = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
-    main = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
+    source = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
+    main = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
     assert 'window.production_action_bar.setObjectName("productionActionBar")' in source
     assert 'outer.addWidget(window.production_action_bar)' in source
     assert 'primary_actions.setVisible(production)' in source

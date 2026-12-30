@@ -6,6 +6,10 @@ to filesystem time at the caller.
 """
 from __future__ import annotations
 
+from .exif_tiff import MAX_METADATA_BYTES as MAX_METADATA_BYTES, MAX_IFD_ENTRIES as MAX_IFD_ENTRIES, MAX_METADATA_SECONDS as MAX_METADATA_SECONDS, DATE_TAGS as DATE_TAGS
+
+from .exif_tiff import _ReadBudget as _ReadBudget, _Reader as _Reader, _tiff_dates as _parse_tiff_dates
+
 import io
 import os
 import stat
@@ -15,95 +19,10 @@ import zlib
 from pathlib import Path
 from typing import BinaryIO, Iterator
 
-MAX_METADATA_BYTES = 8 * 1024 * 1024
-MAX_IFD_ENTRIES = 4096
 MAX_CONTAINER_CHUNKS = 4096
-MAX_METADATA_SECONDS = 2.0
-DATE_TAGS = (36867, 36868, 306)
-
-
-class _ReadBudget:
-    def __init__(self) -> None:
-        self.remaining = MAX_METADATA_BYTES
-        self.deadline = time.monotonic() + MAX_METADATA_SECONDS
-
-    def consume(self, size: int) -> None:
-        if size > self.remaining or time.monotonic() >= self.deadline:
-            raise ValueError("EXIF-Lesebudget überschritten")
-        self.remaining -= size
-
-
-class _Reader:
-    def __init__(self, stream: BinaryIO, size: int, budget: _ReadBudget,
-                 base: int = 0) -> None:
-        self.stream, self.size, self.budget, self.base = stream, size, budget, base
-
-    def read(self, offset: int, size: int) -> bytes:
-        if offset < 0 or size < 0 or offset > self.size or size > self.size - offset:
-            raise ValueError("EXIF-Offset liegt außerhalb des Containers")
-        self.budget.consume(size)
-        self.stream.seek(self.base + offset)
-        data = self.stream.read(size)
-        if len(data) != size:
-            raise ValueError("EXIF-Daten sind abgeschnitten")
-        return data
-
-    def view(self, offset: int, size: int) -> _Reader:
-        if offset < 0 or size < 0 or offset > self.size or size > self.size - offset:
-            raise ValueError("EXIF-Teilcontainer liegt außerhalb der Datei")
-        return _Reader(self.stream, size, self.budget, self.base + offset)
-
 
 def _tiff_dates(reader: _Reader) -> dict[int, str]:
-    header = reader.read(0, 8)
-    if header[:2] not in (b"II", b"MM"):
-        return {}
-    endian = "little" if header[:2] == b"II" else "big"
-    number = lambda data: int.from_bytes(data, endian)
-    magic = number(header[2:4])
-    if magic == 42:
-        offset_size, count_size, entry_size = 4, 2, 12
-        pending = [number(header[4:8])]
-        header_size = 8
-    elif magic == 43 and number(header[4:6]) == 8 and header[6:8] == b"\x00\x00":
-        offset_size, count_size, entry_size = 8, 8, 20
-        pending = [number(reader.read(8, 8))]
-        header_size = 16
-    else:
-        return {}
-    dates: dict[int, str] = {}
-    visited: set[int] = set()
-    while pending and len(visited) < 2:
-        offset = pending.pop()
-        if offset < header_size or offset in visited or offset + count_size > reader.size:
-            continue
-        visited.add(offset)
-        count = number(reader.read(offset, count_size))
-        if count > MAX_IFD_ENTRIES or count*entry_size+offset_size > reader.size-offset-count_size:
-            continue
-        entries = reader.read(offset+count_size, count*entry_size)
-        for index in range(count):
-            entry = entries[index*entry_size:(index+1)*entry_size]
-            tag, kind = number(entry[:2]), number(entry[2:4])
-            size = number(entry[4:4+offset_size])
-            value = entry[4+offset_size:]
-            if tag == 34665 and kind in (4, 13, 16, 18) and size == 1 and len(visited) == 1:
-                pending.append(number(value[:4] if kind in (4, 13) else value))
-            if tag not in DATE_TAGS or kind != 2 or not 1 <= size <= 64:
-                continue
-            if size <= offset_size:
-                raw = value[:size]
-            else:
-                start = number(value)
-                if start < header_size or size > reader.size-start:
-                    continue
-                raw = reader.read(start, size)
-            try:
-                dates.setdefault(tag, raw.decode("ascii").strip().replace("\x00", ""))
-            except UnicodeDecodeError:
-                continue
-    return dates
-
+    return _parse_tiff_dates(reader, max_ifd_entries=MAX_IFD_ENTRIES, date_tags=DATE_TAGS)
 
 def _jpeg_dates(reader: _Reader) -> dict[int, str]:
     pos = 2
@@ -306,7 +225,7 @@ def read_exif_dates(path: Path) -> dict[int, str]:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size < 8:
                 return {}
-            reader = _Reader(stream, info.st_size, _ReadBudget())
+            reader = _Reader(stream, info.st_size, _ReadBudget(MAX_METADATA_BYTES, MAX_METADATA_SECONDS))
             header = reader.read(0, min(12, reader.size))
             if header.startswith((b"II", b"MM")):
                 return _tiff_dates(reader)
