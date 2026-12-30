@@ -601,8 +601,8 @@ jobs:
           print("SAFE_QT_UI_READY_AND_CLEAN_SHUTDOWN_OK")
           PY
 
-      - name: Verify local update package and real Qt first-start confirmation
-        timeout-minutes: 10
+      - name: Verify local update package, real Qt confirmation and rollback
+        timeout-minutes: 15
         env:
           HOME: ${{ runner.temp }}/videobatch-start-normal/home
           XDG_DATA_HOME: ${{ runner.temp }}/videobatch-start-normal/home/.local/share
@@ -662,6 +662,24 @@ jobs:
           assert "Update-Erststart bestätigt" in run.stdout
           assert not journal.exists()
           assert Path(result.backup).stat().st_ino == old
+          assert protected.read_bytes() == b"untouched"
+          report = json.loads(Path(result.report).read_text())
+          assert report["returncode"] == 0 and report["candidate_unchanged"]
+          # Second transaction: inject a broken entrypoint only AFTER the
+          # verified candidate is activated, modeling a post-install fault.
+          old = root.stat().st_ino
+          result = apply_update_package(package, root, "2.8.3-rc24", timeout=240)
+          assert result.success, result.message
+          assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
+          (root / "scripts/debug_launcher.py").write_text("raise SystemExit(57)\n")
+          run = subprocess.run(["bash", str(root / "STARTEN.sh"), "--check-only"],
+                               cwd=root, capture_output=True, text=True, timeout=120)
+          print(run.stdout, run.stderr)
+          assert run.returncode == 0
+          assert "bestätigte Vorversion wiederhergestellt" in run.stdout
+          assert "Die Anwendung wurde regulär beendet." in run.stdout
+          assert root.stat().st_ino == old
+          assert not journal.exists()
           assert protected.read_bytes() == b"untouched"
           PY
 
