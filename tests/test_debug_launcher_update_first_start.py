@@ -449,3 +449,136 @@ def test_bootstrap_uses_the_same_python_path_after_verifying_both_fallbacks(monk
         with patch.object(bootstrap, "run_logged", return_value=subprocess.CompletedProcess([], 0, stdout=marker)) as probe:
             assert fallback(Mock()) == venv_python
             assert probe.call_args.args[0][0] == str(venv_python)
+
+
+def test_sd01_declined_system_repair_never_invokes_apt(monkeypatch) -> None:
+    from unittest.mock import Mock
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "_missing_system_packages", lambda _: ["ffmpeg"])
+    monkeypatch.setattr(bootstrap, "_ffmpeg_stack_issues", lambda: [])
+    with (
+        patch.object(bootstrap, "_confirm_online_system_repair", return_value=False) as consent,
+        patch.object(bootstrap, "run_logged", side_effect=AssertionError("no apt after refusal")),
+    ):
+        assert bootstrap.ensure_system_dependencies(Mock()) is False
+    consent.assert_called_once()
+
+
+def test_sd02_failed_apt_update_never_installs(monkeypatch) -> None:
+    from unittest.mock import Mock
+    import subprocess
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "_missing_system_packages", lambda _: ["ffmpeg"])
+    monkeypatch.setattr(bootstrap, "_ffmpeg_stack_issues", lambda: [])
+    monkeypatch.setattr(bootstrap, "_confirm_online_system_repair", lambda *_: True)
+    monkeypatch.setattr(bootstrap.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(bootstrap.os, "geteuid", lambda: 0)
+    with patch.object(bootstrap, "run_logged", return_value=subprocess.CompletedProcess(
+        [], 100, stdout="Temporary failure in name resolution"
+    )) as run:
+        assert bootstrap.ensure_system_dependencies(Mock()) is False
+    assert run.call_count == 1
+    assert run.call_args.args[0] == ["/usr/bin/apt-get", "update"]
+
+
+def test_sd03_runtime_repair_stops_after_two_attempts(monkeypatch) -> None:
+    from unittest.mock import Mock
+    import subprocess
+    import pytest
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "_portable_runtime", lambda _: None)
+    monkeypatch.setattr(bootstrap, "system_runtime_fallback", lambda _: None)
+    with patch.object(bootstrap, "run_logged", return_value=subprocess.CompletedProcess([], 1)) as run:
+        with pytest.raises(bootstrap.BootstrapFailure):
+            bootstrap.ensure_runtime(Mock(), maximum_attempts=2)
+    assert run.call_count == 2
+    assert "--replace" not in run.call_args_list[0].args[0]
+    assert "--replace" in run.call_args_list[1].args[0]
+
+
+def test_sd07_failed_runtime_uses_verified_fallback(monkeypatch) -> None:
+    from unittest.mock import Mock
+    import subprocess
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "_portable_runtime", lambda _: None)
+    fallback = Path("/verified/python")
+    with (
+        patch.object(bootstrap, "run_logged", return_value=subprocess.CompletedProcess([], 1)) as run,
+        patch.object(bootstrap, "system_runtime_fallback", return_value=fallback) as verify,
+    ):
+        assert bootstrap.ensure_runtime(Mock(), maximum_attempts=2) == (fallback, True)
+    assert run.call_count == 2
+    verify.assert_called_once()
+
+
+def test_sd04_runtime_repair_limit_cannot_exceed_two(monkeypatch) -> None:
+    from unittest.mock import Mock
+    import subprocess
+    import pytest
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "_portable_runtime", lambda _: None)
+    monkeypatch.setattr(bootstrap, "system_runtime_fallback", lambda _: None)
+    with patch.object(bootstrap, "run_logged", return_value=subprocess.CompletedProcess([], 1)) as run:
+        with pytest.raises(bootstrap.BootstrapFailure):
+            bootstrap.ensure_runtime(Mock(), maximum_attempts=5)
+    assert run.call_count == 2
+
+
+def test_sd05_sd06_worker_safe_mode_after_normal_failure(monkeypatch, tmp_path: Path) -> None:
+    from unittest.mock import Mock
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "NO_REPAIR", False)
+    for safe_fails in (False, True):
+        sink = Mock()
+        failure = bootstrap.BootstrapFailure("normal failed")
+        safe_result = bootstrap.BootstrapFailure("safe failed") if safe_fails else (123, True)
+        with (
+            patch.object(bootstrap, "acquire_lock", return_value=(tmp_path / "lock").open("a+")),
+            patch.object(bootstrap, "verify_project"),
+            patch.object(bootstrap, "load_startup_contract", return_value={"policy": {}}),
+            patch.object(bootstrap, "install_user_launchers"),
+            patch.object(bootstrap, "ensure_system_dependencies", return_value=True),
+            patch.object(bootstrap, "ensure_runtime", return_value=(Path("/verified/python"), False)),
+            patch.object(bootstrap, "run_startup_probe", return_value={"status": "ready"}),
+            patch.object(bootstrap, "launch_application", side_effect=[failure, safe_result]) as launch,
+        ):
+            bootstrap.worker(sink)
+        assert launch.call_count == 2
+        assert launch.call_args_list[0].kwargs["safe_mode"] is False
+        assert launch.call_args_list[1].kwargs["safe_mode"] is True
+        if safe_fails:
+            sink.failed.assert_called_once_with("safe failed")
+            sink.done.assert_not_called()
+        else:
+            sink.done.assert_called_once_with(123, True)
+            sink.failed.assert_not_called()
+
+
+def test_sd01_worker_refusal_preserves_offline_choice(monkeypatch, tmp_path: Path) -> None:
+    from unittest.mock import Mock
+
+    bootstrap = _load_bootstrap(monkeypatch)
+    monkeypatch.setattr(bootstrap, "NO_REPAIR", False)
+    sink = Mock()
+    monkeypatch.setattr(bootstrap, "_missing_system_packages", lambda _: ["ffmpeg"])
+    monkeypatch.setattr(bootstrap, "_ffmpeg_stack_issues", lambda: [])
+    with (
+        patch.object(bootstrap, "acquire_lock", return_value=(tmp_path / "lock").open("a+")),
+        patch.object(bootstrap, "verify_project"),
+        patch.object(bootstrap, "load_startup_contract", return_value={"policy": {}}),
+        patch.object(bootstrap, "install_user_launchers"),
+        patch.object(bootstrap, "_confirm_online_system_repair", return_value=False),
+        patch.object(bootstrap, "run_logged", side_effect=AssertionError("no apt after refusal")),
+        patch.object(bootstrap, "ensure_runtime", return_value=(Path("/verified/python"), True)) as runtime,
+        patch.object(bootstrap, "run_startup_probe", return_value={"status": "ready"}),
+        patch.object(bootstrap, "launch_application", return_value=(123, True)),
+    ):
+        bootstrap.worker(sink)
+    assert runtime.call_args.kwargs["allow_repair"] is False
+    sink.done.assert_called_once_with(123, True)

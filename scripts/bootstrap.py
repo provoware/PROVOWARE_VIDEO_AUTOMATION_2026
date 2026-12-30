@@ -519,7 +519,7 @@ def ensure_runtime(sink: EventSink, *, maximum_attempts: int = 2, allow_repair: 
     base = [sys.executable, str(TOOLCHAIN), "prepare", "--scope", "runtime", "--auto-repair", "--quiet"]
     completed = run_logged(base, sink)
     attempt = 1
-    while completed.returncode and attempt < max(1, maximum_attempts):
+    while completed.returncode and attempt < min(2, max(1, maximum_attempts)):
         attempt += 1
         sink.log(f"Laufzeitaufbau Versuch {attempt - 1} fehlgeschlagen; kontrollierter Neuaufbau folgt.")
         completed = run_logged([*base, "--replace"], sink)
@@ -696,7 +696,7 @@ def worker(sink: EventSink) -> None:
 
         sink.stage(2, "Vorhandene Qt-Laufzeit prüfen" if NO_REPAIR else "Qt-Laufzeit automatisch vorbereiten")
         attempts = int(startup_contract["policy"].get("maximum_automatic_repair_attempts", 2))
-        python, runtime_fallback = ensure_runtime(sink, maximum_attempts=attempts, allow_repair=not NO_REPAIR)
+        python, runtime_fallback = ensure_runtime(sink, maximum_attempts=attempts, allow_repair=not NO_REPAIR and system_ready)
 
         sink.stage(3, "Projekt und Medienfunktionen prüfen")
         report = run_startup_probe(python, sink)

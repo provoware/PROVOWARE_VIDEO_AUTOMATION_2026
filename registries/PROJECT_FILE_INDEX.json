@@ -344,7 +344,7 @@
       "path": "README.md"
     },
     {
-      "blob_sha1": "b2afa1b117cd2aeb863ed8f961de7a83f04ee65b",
+      "blob_sha1": "4c3a00d4f5e658e24a63cb61d23d2a917261f161",
       "category": "project_contract",
       "lifecycle": "active",
       "mode": "100644",
@@ -2045,7 +2045,7 @@
       "path": "scripts/benchmark_media_index.py"
     },
     {
-      "blob_sha1": "d4512d158ae17c54485a55c3227a959043588948",
+      "blob_sha1": "a60d7a8bac7f90e778c4c2cd2af44e8f473bb403",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -4383,7 +4383,7 @@
       "path": "tests/test_dashboard_settings_contract.py"
     },
     {
-      "blob_sha1": "dde823d0302a93d96ea774b91900008963bcf9d3",
+      "blob_sha1": "07f470e73a92135af05c93d673bb567113f11b5b",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
