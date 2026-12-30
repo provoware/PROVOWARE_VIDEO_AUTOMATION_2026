@@ -1290,3 +1290,89 @@ def test_invalid_installation_path_fails_closed(tmp_path: Path, operation: str, 
                 finish_local_update_first_start(root, normal_ui_ready=operation == "confirm")
     assert not (actual / "started").exists()
     assert actual.exists() == (damage == "ancestor_link")
+
+
+@pytest.mark.parametrize("reader", ["application", "external"])
+@pytest.mark.parametrize("boundary", ["after_exchange", "before_cleanup", "repeated", "enospc", "clean"])
+def test_recovery_interruption_preserves_confirmed_installation(tmp_path: Path, reader: str, boundary: str) -> None:
+    import signal
+
+    root = tmp_path / "install"
+    work = tmp_path / ".videobatch_update_pending"
+    candidate = work / "candidate"
+    backup = tmp_path / "install.backup_pending"
+    root.mkdir()
+    candidate.mkdir(parents=True)
+    (root / "version.txt").write_text("new")
+    (candidate / "version.txt").write_text("old")
+    old = candidate.stat()
+    journal = tmp_path / ".install.update_pending.json"
+    journal.write_text(json.dumps({
+        "schema_version": 1, "install_root": str(root),
+        "candidate": str(candidate), "backup": str(backup),
+        "old_device": old.st_dev, "old_inode": old.st_ino,
+    }))
+    protected = tmp_path / "original.mp4"
+    protected.write_bytes(b"untouched")
+    worker = """
+import errno, os, runpy, signal, sys
+from pathlib import Path
+from unittest.mock import patch
+import videobatch_fast.updates as u
+root, rescue = map(Path, sys.argv[1:3])
+reader, boundary = sys.argv[3:5]
+if reader == 'application':
+    restore = u.recover_interrupted_update
+    scope, name = vars(u), '_fsync_directory'
+else:
+    restore = runpy.run_path(str(rescue))['_restore']
+    scope, name = restore.__globals__, '_sync'
+real = scope[name]
+def sync(path):
+    if boundary in ('after_exchange', 'repeated', 'enospc'):
+        if boundary == 'enospc':
+            raise OSError(errno.ENOSPC, 'injected recovery full disk')
+        os.kill(os.getpid(), signal.SIGKILL)
+    return real(path)
+unlink = Path.unlink
+def before_cleanup(path, *args, **kwargs):
+    if path.name == '.install.update_pending.json':
+        os.kill(os.getpid(), signal.SIGKILL)
+    return unlink(path, *args, **kwargs)
+try:
+    with patch.dict(scope, {name: sync}):
+        if boundary == 'before_cleanup':
+            with patch.object(Path, 'unlink', before_cleanup):
+                restore(root)
+        else:
+            restore(root)
+except OSError as exc:
+    if boundary != 'enospc' or exc.errno != errno.ENOSPC:
+        raise
+    sys.exit(75)
+"""
+    project = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "PYTHONPATH": str(project / "src")}
+
+    def invoke(stage: str) -> int:
+        result = subprocess.run(
+            [sys.executable, "-c", worker, str(root),
+             str(project / "scripts/local_update_rescue.py"), reader, stage],
+            env=env, timeout=30, capture_output=True, text=True,
+        )
+        return result.returncode
+
+    expected = 0 if boundary == "clean" else 75 if boundary == "enospc" else -signal.SIGKILL
+    assert invoke(boundary) == expected
+    assert root.stat().st_ino == old.st_ino
+    assert (root / "version.txt").read_text() == "old"
+    assert (candidate / "version.txt").read_text() == "new"
+    assert journal.exists() == (boundary != "clean")
+    if boundary == "repeated":
+        assert invoke(boundary) == -signal.SIGKILL
+        assert journal.is_file()
+    assert invoke("clean") == 0
+    assert invoke("clean") == 0
+    assert not journal.exists()
+    assert root.stat().st_ino == old.st_ino
+    assert protected.read_bytes() == b"untouched"
