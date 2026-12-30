@@ -604,6 +604,7 @@ jobs:
       - name: Prepare verified private quality toolchain for offline update selftest
         timeout-minutes: 10
         env:
+          VIDEOBATCH_EXTERNAL_WHEELHOUSE: "1"
           HOME: ${{ runner.temp }}/videobatch-start-normal/home
           XDG_DATA_HOME: ${{ runner.temp }}/videobatch-start-normal/home/.local/share
           XDG_STATE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/state
