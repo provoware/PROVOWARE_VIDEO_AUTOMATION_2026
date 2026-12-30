@@ -2423,7 +2423,7 @@
       "path": "scripts/release/stable_release.sh"
     },
     {
-      "blob_sha1": "4b96d5cb64ba3ecdb42da494bc87c7dac761adba",
+      "blob_sha1": "ec0d1b3d0ed80aa4fc40716c09117dedd9234421",
       "category": "development",
       "lifecycle": "development",
       "mode": "100644",
@@ -4334,7 +4334,7 @@
       "path": "tests/test_canonical_layout_resilience.py"
     },
     {
-      "blob_sha1": "c713f7e2bc72a93081e8b466dcda9d810adccab4",
+      "blob_sha1": "2bb53ceb6ae508c0a2075986c8878a9b55df36f3",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
