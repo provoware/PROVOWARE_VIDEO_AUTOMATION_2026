@@ -5097,7 +5097,7 @@
       "path": "tests/test_update_candidate_selftest_path.py"
     },
     {
-      "blob_sha1": "cd280b2bceb226395f584747af46a4b34a3f0b59",
+      "blob_sha1": "08ad051ccb2e55331859d4dcf748a83148ff548e",
       "category": "tests",
       "lifecycle": "development",
       "mode": "100644",
