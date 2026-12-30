@@ -134,3 +134,45 @@ def test_orchestrator_reports_wheelhouse_build_diagnostics(monkeypatch: pytest.M
 
     with pytest.raises(RuntimeError, match=r"Detailprotokoll: /tmp/toolchain\.log"):
         toolchain.build(common.load_contract(ROOT), allow_online=True, scope="quality")
+
+
+def test_wheelhouse_resolver_legacy_and_external(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    contract = common.load_contract(ROOT)
+    data = tmp_path / "data"
+    monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    monkeypatch.delenv("VIDEOBATCH_EXTERNAL_WHEELHOUSE", raising=False)
+    assert common.resolve_wheelhouse_path(contract) == ROOT / contract["paths"]["wheelhouse"]
+    monkeypatch.setenv("VIDEOBATCH_EXTERNAL_WHEELHOUSE", "1")
+    path = common.resolve_wheelhouse_path(contract)
+    assert path.parent == data / "VideoBatchFast" / "wheelhouses"
+    assert path.name.startswith(common.toolchain_cache_key())
+    assert toolchain.wheelhouse_path(contract) == path
+    assert not data.exists()
+    other = {**contract, "contract_id": "different-contract"}
+    assert common.resolve_wheelhouse_path(other) != path
+
+
+@pytest.mark.parametrize("kind", ["relative", "traversal", "ancestor_link", "leaf_link", "inside_install"])
+def test_wheelhouse_resolver_rejects_unsafe_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str,
+) -> None:
+    contract = common.load_contract(ROOT)
+    monkeypatch.setenv("VIDEOBATCH_EXTERNAL_WHEELHOUSE", "1")
+    data = tmp_path / "data"
+    if kind == "relative":
+        data = Path("relative")
+    elif kind == "traversal":
+        data = tmp_path / ".." / "data"
+    elif kind == "ancestor_link":
+        target = tmp_path / "target"
+        target.mkdir()
+        data.symlink_to(target, target_is_directory=True)
+    elif kind == "inside_install":
+        data = ROOT / "test-external-wheelhouse"
+    monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    if kind == "leaf_link":
+        path = common.resolve_wheelhouse_path(contract)
+        path.parent.mkdir(parents=True)
+        path.symlink_to(tmp_path / "missing", target_is_directory=True)
+    with pytest.raises(ValueError):
+        common.resolve_wheelhouse_path(contract)
