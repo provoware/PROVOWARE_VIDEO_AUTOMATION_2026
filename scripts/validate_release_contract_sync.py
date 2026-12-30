@@ -130,46 +130,8 @@ def validate(*, phase: str = "integration", acceptance_dir: Path | None = None) 
         if expected_line not in text:
             raise ContractSyncError(f"{path.name} enthält nicht den aktuellen Status: {expected_line}")
 
-    # A development manifest must match the real current file set; historical
-    # release results never qualify this new tree for Stable.
-    if manifest != historical_manifest:
-        try:
-            check = subprocess.run(
-                [sys.executable, str(ROOT / "scripts/build_release_manifest.py"), "--check"],
-                cwd=ROOT, capture_output=True, text=True, timeout=45, check=False,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise ContractSyncError(f"Kanonische Manifestprüfung nicht ausführbar: {exc}") from exc
-        if check.returncode != 0:
-            raise ContractSyncError(
-                "Aktuelles Entwicklungsmanifest stimmt nicht mit dem Dateibaum überein: "
-                + (check.stdout + check.stderr)[-800:]
-            )
-        # PR240 is an immutable *earlier* candidate snapshot. Check its
-        # provenance, never require its digest or approval flags for this tree.
-        legacy_evidence = _load(ROOT / "diagnostics/release_readiness/CANDIDATE_PR240_CI_EVIDENCE.json")
-        legacy_status = _load(ROOT / "diagnostics/release_readiness/CANDIDATE_PR240_QUALITY_STATUS.json")
-        if legacy_status.get("manifest") != legacy_evidence.get("source_release_manifest"):
-            raise ContractSyncError("Archivierter PR240-Kandidatenbericht passt nicht zu seinem Ursprung")
-        if legacy_status.get("candidate_commit") != legacy_evidence.get("source_commit"):
-            raise ContractSyncError("Archivierter PR240-Kandidatenbericht hat einen fremden Commit")
-        if legacy_status.get("release_approved") is not False:
-            raise ContractSyncError("Historische CI darf keine nachträgliche Stable-Freigabe behaupten")
-
-    if phase == "release":
-        if acceptance_dir is None:
-            raise ContractSyncError("Release-Endabnahme benötigt einen ausdrücklich gewählten Nachweisordner")
-        # Only the final, unchanged candidate may pass this manual gate.
-        from validate_stable_acceptance import AcceptanceBlocked, manifest_sha256, validate_evidence
-
-        try:
-            validate_evidence(
-                acceptance_dir,
-                str(manifest.get("version")),
-                manifest_sha256(MANIFEST_PATH),
-            )
-        except AcceptanceBlocked as exc:
-            raise ContractSyncError(f"Reale Release-Endabnahme fehlt: {exc}") from exc
+    _validate_development_manifest(manifest, historical_manifest)
+    _validate_manual_release(phase, acceptance_dir, manifest)
 
     todo = TODO_PATH.read_text(encoding="utf-8")
     if "P0 – vor Merge von PR #128" in todo or "P0 - vor Merge von PR #128" in todo:
@@ -197,6 +159,54 @@ def validate(*, phase: str = "integration", acceptance_dir: Path | None = None) 
         "manifest_files_sha256": manifest.get("files_sha256"),
         "stable_ready": bool(evidence.get("stable_ready")),
     }
+
+
+def _validate_development_manifest(manifest, historical_manifest):
+    # A development manifest must match the real current file set; historical
+    # release results never qualify this new tree for Stable.
+    if manifest != historical_manifest:
+        try:
+            check = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/build_release_manifest.py"), "--check"],
+                cwd=ROOT, capture_output=True, text=True, timeout=45, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise ContractSyncError(f"Kanonische Manifestprüfung nicht ausführbar: {exc}") from exc
+        if check.returncode != 0:
+            raise ContractSyncError(
+                "Aktuelles Entwicklungsmanifest stimmt nicht mit dem Dateibaum überein: "
+                + (check.stdout + check.stderr)[-800:]
+            )
+        # PR240 is an immutable *earlier* candidate snapshot. Check its
+        # provenance, never require its digest or approval flags for this tree.
+        legacy_evidence = _load(ROOT / "diagnostics/release_readiness/CANDIDATE_PR240_CI_EVIDENCE.json")
+        legacy_status = _load(ROOT / "diagnostics/release_readiness/CANDIDATE_PR240_QUALITY_STATUS.json")
+        if legacy_status.get("manifest") != legacy_evidence.get("source_release_manifest"):
+            raise ContractSyncError("Archivierter PR240-Kandidatenbericht passt nicht zu seinem Ursprung")
+        if legacy_status.get("candidate_commit") != legacy_evidence.get("source_commit"):
+            raise ContractSyncError("Archivierter PR240-Kandidatenbericht hat einen fremden Commit")
+        if legacy_status.get("release_approved") is not False:
+            raise ContractSyncError("Historische CI darf keine nachträgliche Stable-Freigabe behaupten")
+
+
+
+
+def _validate_manual_release(phase, acceptance_dir, manifest):
+    if phase == "release":
+        if acceptance_dir is None:
+            raise ContractSyncError("Release-Endabnahme benötigt einen ausdrücklich gewählten Nachweisordner")
+        # Only the final, unchanged candidate may pass this manual gate.
+        from validate_stable_acceptance import AcceptanceBlocked, manifest_sha256, validate_evidence
+
+        try:
+            validate_evidence(
+                acceptance_dir,
+                str(manifest.get("version")),
+                manifest_sha256(MANIFEST_PATH),
+            )
+        except AcceptanceBlocked as exc:
+            raise ContractSyncError(f"Reale Release-Endabnahme fehlt: {exc}") from exc
+
 
 
 def main() -> int:

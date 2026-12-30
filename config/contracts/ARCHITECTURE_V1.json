@@ -29,7 +29,19 @@
     "src/videobatch_fast/qt_waveform_view.py",
     "src/videobatch_fast/qt_media_browser_layout.py",
     "src/videobatch_fast/qt_media_browser_thumbnails.py",
-    "src/videobatch_fast/qt_project_workspace.py"
+    "src/videobatch_fast/qt_project_workspace.py",
+    "src/videobatch_fast/qt_main_header.py",
+    "src/videobatch_fast/qt_main_settings.py",
+    "src/videobatch_fast/qt_main_scale.py",
+    "src/videobatch_fast/qt_main_focus.py",
+    "src/videobatch_fast/qt_media_display.py",
+    "src/videobatch_fast/qt_source_columns.py",
+    "src/videobatch_fast/qt_workspace_overview.py",
+    "src/videobatch_fast/qt_workspace_footer.py",
+    "src/videobatch_fast/qt_adaptive_start_button.py",
+    "src/videobatch_fast/qt_theme_palette.py",
+    "src/videobatch_fast/qt_theme_base.py",
+    "src/videobatch_fast/qt_slideshow_readiness.py"
   ],
   "forbidden_in_active_gui": [
     "tkinter",

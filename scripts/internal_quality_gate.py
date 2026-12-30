@@ -196,8 +196,14 @@ def main() -> int:
                 )
             )
 
-    findings.extend(_exact_lock(ROOT / "requirements.lock"))
-    findings.extend(_exact_lock(ROOT / "requirements-quality.lock"))
+    dependency_policy = policy["dependency_policy"]
+    canonical_paths = json.loads((ROOT / "config/contracts/TOOLCHAIN_CONTRACT.json").read_text(encoding="utf-8"))["paths"]
+    for key in ("runtime_lock", "quality_lock", "unified_lock"):
+        if dependency_policy[key] != canonical_paths[key]:
+            findings.append(Finding("error", "LOCK_PATH_DRIFT", str(REGISTRY.relative_to(ROOT)), 0,
+                                    f"Sperrdateipfad weicht vom Toolchain-Vertrag ab: {key}"))
+    for key in ("runtime_lock", "quality_lock"):
+        findings.extend(_exact_lock(ROOT / canonical_paths[key]))
     errors = [item for item in findings if item.severity == "error"]
     report = {
         "schema_version": 1,

@@ -54,6 +54,17 @@ def vertical_metrics(window: VideoBatchQtPhase3Window) -> dict[str, int]:
 
 def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[str]:
     problems: list[str] = []
+    _check_labels(window, width, height, problems)
+    _check_small_view(window, width, problems)
+    route = getattr(window, "_active_workflow_route", "")
+    constrained = width <= 900 and height <= 700 and int(window.view_scale.currentData() or 100) >= 175
+    _check_layout(window, constrained, route, problems)
+    _check_routes(window, width, route, problems)
+    _check_navigation(window, constrained, problems)
+    return sorted(set(problems))
+
+
+def _check_labels(window, width, height, problems):
     if (window.width(), window.height()) != (width, height):
         problems.append(f"Fenster {window.width()}x{window.height()} statt {width}x{height}")
     # Nicht nur Widgets zählen: ein Qt-Label kann als "sichtbar" gelten,
@@ -73,6 +84,8 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
             needed_width = label.fontMetrics().horizontalAdvance(label.text())
             if label.width() + 2 < needed_width:
                 problems.append("Programmtitel horizontal abgeschnitten")
+
+def _check_small_view(window, width, problems):
     if width <= 900 and int(window.view_scale.currentData() or 100) >= 175:
         if window.action_footer_scroll.height() < 78:
             problems.append(
@@ -102,10 +115,10 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
                 problems.append(f"Programmkopf belegt zu viel Höhe: {banner.height()}px")
     if window.workflow_stack.height() < 60:
         problems.append(f"Arbeitsseite zu flach: {window.workflow_stack.height()}px")
-    route = getattr(window, "_active_workflow_route", "")
+
+def _check_layout(window, constrained, route, problems):
     if route != "effects" and window.settings_view.isVisibleTo(window):
         problems.append("Ausgabeeinstellungen verdecken eine andere Arbeitsseite")
-    constrained = width <= 900 and height <= 700 and int(window.view_scale.currentData() or 100) >= 175
     expected_spacing = 3 if constrained else 5
     if window.centralWidget().layout().spacing() != expected_spacing:
         problems.append("Vertikaler Layoutabstand nicht an Fenstergröße angepasst")
@@ -137,6 +150,8 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
                     problems.append(f"Bedienelement im Kompaktmodus fehlt: {control.accessibleName()}")
     elif window.compact_menu.styleSheet() or window.view_scale.styleSheet():
         problems.append("Kompakte Kopfgestaltung nach Größenwechsel nicht zurückgesetzt")
+
+def _check_routes(window, width, route, problems):
     if route == "queue":
         if not window.start.isVisibleTo(window):
             problems.append("Produktionsstart unsichtbar")
@@ -167,6 +182,8 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
             problems.append("Ausgabeseite öffnet nicht bei den Grundeinstellungen")
         if not window.settings_view.isVisibleTo(window):
             problems.append("Grundlegende Ausgabeoptionen nicht erreichbar")
+
+def _check_navigation(window, constrained, problems):
     tabs = window.main_tabs
     if not tabs.isVisible():
         problems.append("Dreistufige Hauptnavigation unsichtbar")
@@ -189,8 +206,6 @@ def findings(window: VideoBatchQtPhase3Window, width: int, height: int) -> list[
             continue
         if button.width() < 30 or button.height() < 25:
             problems.append(f"Schaltfläche zu klein: {button.text()[:40]!r}")
-    return sorted(set(problems))
-
 
 def run(output: Path) -> int:
     output.mkdir(parents=True, exist_ok=True)

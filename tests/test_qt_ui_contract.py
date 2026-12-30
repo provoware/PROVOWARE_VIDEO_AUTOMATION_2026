@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from source_contract import contract_source
 
 ROOT = Path(__file__).resolve().parents[1]
 QT_UI = ROOT / "src" / "videobatch_fast" / "qt_ui.py"
@@ -44,10 +45,10 @@ def test_qt_frontend_is_native_and_tk_free() -> None:
 
 
 def test_qt_theme_and_dependency_contract_exist() -> None:
-    theme = QT_THEME.read_text(encoding="utf-8")
+    theme = contract_source(QT_THEME)
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    requirements = (ROOT / "requirements-qt.txt").read_text(encoding="utf-8")
-    runtime_lock = (ROOT / "requirements.lock").read_text(encoding="utf-8")
+    requirements = (ROOT / "config/requirements/requirements-qt.txt").read_text(encoding="utf-8")
+    runtime_lock = (ROOT / "config/requirements/requirements.lock").read_text(encoding="utf-8")
 
     assert "APP_STYLE" in theme
     assert 'qt = ["PySide6==6.11.2"]' in pyproject
@@ -56,7 +57,7 @@ def test_qt_theme_and_dependency_contract_exist() -> None:
 
 
 def test_qt_theme_exposes_high_visibility_accessibility_contract() -> None:
-    theme = QT_THEME.read_text(encoding="utf-8") + QT_UI_POLISH.read_text(encoding="utf-8")
+    theme = contract_source(QT_THEME) + QT_UI_POLISH.read_text(encoding="utf-8")
 
     for token in (
         "background: #0b1016;",
@@ -96,7 +97,7 @@ def test_qt_theme_exposes_high_visibility_accessibility_contract() -> None:
 
 def test_qt_dashboard_exposes_total_job_and_activity_feedback() -> None:
     source = "".join(
-        path.read_text(encoding="utf-8")
+        contract_source(path)
         for path in (QT_UI, QT_JOB_PANELS, QT_JOB_FEEDBACK, QT_MAIN_LAYOUT, QT_WORKSPACE_LAYOUT, QT_UI_POLISH, DISPLAY_FORMATTING)
     )
     for token in (
@@ -109,8 +110,10 @@ def test_qt_dashboard_exposes_total_job_and_activity_feedback() -> None:
         'getattr(snap, "elapsed_seconds"',
         'getattr(snap, "eta_seconds"',
         'getattr(snap, "last_activity_seconds"',
-        'f"Qualität: {spec.resolution}',
-        'f"Ziel: {quality_target(spec.key)}',
+        'window.settings_grid.add_field("Auflösung", window.resolution)',
+        'window.settings_grid.add_field("Qualität", window.quality)',
+        'profile=state.quality',
+        'resolution=state.resolution',
         '"wird berechnet" if elapsed < 15 else "nicht verfügbar"',
         '"erste Schätzung"',
         '"aktuelle Schätzung"',
@@ -160,12 +163,12 @@ def test_display_formatting_values_and_quality_targets_are_complete() -> None:
 
 
 def test_media_selection_lists_support_bounded_ctrl_wheel_zoom() -> None:
-    source = QT_MEDIA_LIST.read_text(encoding="utf-8")
+    source = contract_source(QT_MEDIA_LIST)
 
     for token in (
         "zoomChanged = Signal(int)",
-        "MIN_ZOOM_POINT_SIZE = 10.0",
-        "MAX_ZOOM_POINT_SIZE = 22.0",
+        "MIN_ZOOM_POINT_SIZE = 12.0",
+        "MAX_ZOOM_POINT_SIZE = 24.0",
         "def wheelEvent(self, event: QWheelEvent)",
         "def keyPressEvent(self, event: QKeyEvent)",
         "Qt.KeyboardModifier.ControlModifier",
@@ -183,9 +186,9 @@ def test_media_selection_lists_support_bounded_ctrl_wheel_zoom() -> None:
 
 def test_media_selection_lists_offer_deterministic_view_sort_without_pairing_drift() -> None:
     source = (
-        QT_MEDIA_LIST.read_text(encoding="utf-8")
+        contract_source(QT_MEDIA_LIST)
         + QT_UI.read_text(encoding="utf-8")
-        + QT_SOURCE_PANEL.read_text(encoding="utf-8")
+        + contract_source(QT_SOURCE_PANEL)
     )
     for token in (
         '("Name A–Z", "name")',
@@ -196,7 +199,7 @@ def test_media_selection_lists_offer_deterministic_view_sort_without_pairing_dri
         'if mode == "size":',
         "def sort_by(self, mode: str)",
         "def production_paths(self) -> list[Path]:",
-        "production_order = list(self._production_paths)",
+        "return list(self._parity_production_paths)",
         "def apply_view_as_production_order(self) -> None:",
         "Ansicht als Produktionsreihenfolge übernehmen",
         "self.audio.production_paths(), self.media.production_paths()",
@@ -205,24 +208,42 @@ def test_media_selection_lists_offer_deterministic_view_sort_without_pairing_dri
 
 
 def test_media_selection_lists_show_metadata_and_image_thumbnails() -> None:
-    source = QT_MEDIA_LIST.read_text(encoding="utf-8")
+    source = contract_source(QT_MEDIA_LIST)
     for token in (
         "def media_size_text(size: int) -> str:",
         "def media_path_display_text(path: Path) -> str:",
         "geändert {changed}",
         "IMAGE_THUMBNAIL_EXTS",
-        "item = QListWidgetItem(media_path_display_text(path))",
-        "pixmap = QPixmap(resolved)",
-        "item.setIcon(QIcon(pixmap))",
-        "self.setIconSize(QSize(72, 54))",
-        "scale = bounded / 11.0",
+        "scale = bounded / 12.0",
+        "self.setIconSize(QSize(48, 36))",
+    ):
+        assert token in source
+
+
+def test_media_browser_displays_metadata_and_bounded_thumbnails() -> None:
+    # Metadata and expensive previews now belong to the dedicated media browser,
+    # not the compact production-order list.
+    source = "".join(
+        QT_UI.with_name(name).read_text(encoding="utf-8")
+        for name in ("qt_media_import_dialog.py", "qt_media_browser_layout.py", "qt_media_browser_thumbnails.py")
+    )
+    for token in (
+        "datetime.fromtimestamp(record.modified)",
+        "human_size(record.size)",
+        "item.setToolTip(",
+        "QListWidgetItem(text)",
+        "item.setIcon(QIcon(QPixmap.fromImage(picture)))",
+        "self.files.setIconSize(QSize(126, 84))",
+        "self._thumb_pool.submit(load_thumbnail, Path(filename))",
+        "self.files.visualItemRect(item).intersects(viewport)",
+        "if scheduled >= 32:",
     ):
         assert token in source
 
 
 def test_header_dashboard_exposes_graphical_cpu_ram_swap_load() -> None:
     source = QT_LOAD_DASHBOARD.read_text(encoding="utf-8") + QT_UI.read_text(encoding="utf-8")
-    theme = QT_THEME.read_text(encoding="utf-8")
+    theme = contract_source(QT_THEME)
     for token in (
         "SystemLoadSampler",
         "self.timer.setInterval(1000)",
@@ -245,8 +266,8 @@ def test_header_dashboard_exposes_graphical_cpu_ram_swap_load() -> None:
 
 
 def test_main_workspace_supports_global_scaling_without_page_scroll_or_three_column_squeeze() -> None:
-    layout = QT_MAIN_LAYOUT.read_text(encoding="utf-8")
-    workspace = QT_WORKSPACE_LAYOUT.read_text(encoding="utf-8")
+    layout = contract_source(QT_MAIN_LAYOUT)
+    workspace = contract_source(QT_WORKSPACE_LAYOUT)
     source = layout + workspace
     for token in (
         'window.view_scale.setAccessibleName("Schrift- und Ansichtsgröße")',
@@ -276,17 +297,21 @@ def test_main_workspace_supports_global_scaling_without_page_scroll_or_three_col
 
 def test_output_controls_keep_all_six_fields_in_responsive_settings() -> None:
     """The former static left/right output layout was removed on purpose."""
-    source = QT_MAIN_LAYOUT.read_text(encoding="utf-8")
+    source = contract_source(QT_MAIN_LAYOUT)
     for label in ("Auflösung", "Qualität", "Bildeffekt", "Ausgabeordner", "Effektstärke", "Videoblende"):
         assert f'window.settings_grid.add_field("{label}"' in source
     assert "window.settings_grid = ResponsiveSettingsPanel()" in source
-    assert "settings_view.setWidgetResizable(True)" in source
-    assert "settings_view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)" in source
+    workspace = contract_source(QT_WORKSPACE_LAYOUT)
+    assert "window.settings_view = window.settings_grid" in source
+    assert "settings_view.setMaximumHeight(140)" not in source
+    assert "effects_layout.insertWidget(0, window.settings_view)" in workspace
+    assert "output_scroll.setWidgetResizable(True)" in workspace
+    assert "ScrollBarAlwaysOff" in workspace
     assert "window.settings_grid.set_zoom_percent(value)" in source
 
 
 def test_visual_hierarchy_and_beginner_keyboard_workflow_are_explicit() -> None:
-    source = QT_UI.read_text(encoding="utf-8") + QT_JOB_PANELS.read_text(encoding="utf-8") + QT_MEDIA_INDEX_ACTIONS.read_text(encoding="utf-8") + QT_UI_POLISH.read_text(encoding="utf-8") + QT_SOURCE_PANEL.read_text(encoding="utf-8")
+    source = QT_UI.read_text(encoding="utf-8") + QT_JOB_PANELS.read_text(encoding="utf-8") + QT_MEDIA_INDEX_ACTIONS.read_text(encoding="utf-8") + QT_UI_POLISH.read_text(encoding="utf-8") + contract_source(QT_SOURCE_PANEL)
     for token in (
         'text_label(hint, "panelHint", wrap=True)',
         '"ANALYSE"',
@@ -312,7 +337,7 @@ def test_visual_hierarchy_and_beginner_keyboard_workflow_are_explicit() -> None:
 
 
 def test_accessibility_scaling_composes_with_the_selected_theme() -> None:
-    layout = QT_MAIN_LAYOUT.read_text(encoding="utf-8")
+    layout = contract_source(QT_MAIN_LAYOUT)
     appearance = QT_LEGACY_APPEARANCE.read_text(encoding="utf-8")
 
     assert 'scaled_style(scale, theme)' in appearance
@@ -332,8 +357,9 @@ def test_result_preserving_refresh_propagates_through_qt_layers() -> None:
     assert "def _refresh(self, *, preserve_results: bool = False)" in phase2
     assert "super()._refresh(preserve_results=preserve_results)" in phase2
     assert "if not preserve_results:" in phase2
-    assert "def refresh(self, *, preserve_results: bool = False)" in parity
-    assert "original_refresh(self, preserve_results=preserve_results)" in parity
+    phase3 = QT_UI.with_name("qt_phase3.py").read_text(encoding="utf-8")
+    assert "def _refresh(self, *, preserve_results: bool = False)" in phase3
+    assert "super()._refresh(preserve_results=preserve_results)" in phase3
     assert 'self.job_progress.setFormat("Aufträge werden vorbereitet …")' in parity
     assert 'self.kpi_values["active"].setText("Prüfung")' in parity
     assert 'self.activity_detail.setText(f"Aktiv · prüfe {len(audios)} Auftrag/Aufträge mit FFprobe")' in parity

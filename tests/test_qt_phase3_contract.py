@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from source_contract import contract_source
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +16,7 @@ PHASE3_FILES = (
 
 
 def _text(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+    return contract_source(path)
 
 
 def test_phase3_qt_modules_are_tk_free_and_parseable() -> None:

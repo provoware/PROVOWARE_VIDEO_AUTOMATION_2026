@@ -214,7 +214,7 @@ def main() -> int:
         assert window.dashboard_note_input.text() == "Bei Fehler erhalten"
         assert "Nicht gespeichert" in window.dashboard_note_status.text()
         window.dashboard_note_input.setText("Unsicherer Speicherstatus")
-        with patch("videobatch_fast.qt_workspace_layout.append_project_note", side_effect=SafeIoError("Test")):
+        with patch("videobatch_fast.qt_workspace_overview.append_project_note", side_effect=SafeIoError("Test")):
             with patch.object(QMessageBox, "warning") as warning:
                 window.dashboard_note_button.click()
         warning.assert_called_once()

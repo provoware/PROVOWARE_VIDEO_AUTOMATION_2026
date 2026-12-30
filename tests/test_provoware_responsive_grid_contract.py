@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from html.parser import HTMLParser
 from pathlib import Path
+from source_contract import contract_source
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "config/contracts/PROVOWARE_RESPONSIVE_GRID_V1.json"
@@ -141,12 +142,12 @@ def test_portable_python_core_and_css_match_the_contract() -> None:
 
 
 def test_qt_uses_portable_rules_without_importing_ffmpeg_or_qt_into_core() -> None:
-    source = (ROOT / "src/videobatch_fast/qt_source_panel.py").read_text(encoding="utf-8")
+    source = contract_source(ROOT / "src/videobatch_fast/qt_source_panel.py")
     adapter = (ROOT / "src/videobatch_fast/qt_adaptive_settings.py").read_text(encoding="utf-8")
-    main = (ROOT / "src/videobatch_fast/qt_main_layout.py").read_text(encoding="utf-8")
+    main = contract_source(ROOT / "src/videobatch_fast/qt_main_layout.py")
     assert "from provoware_grid import choose_columns" in source
     assert "from provoware_grid import choose_columns" in adapter
-    workspace = (ROOT / "src/videobatch_fast/qt_workspace_layout.py").read_text(encoding="utf-8")
+    workspace = contract_source(ROOT / "src/videobatch_fast/qt_workspace_layout.py")
     # U3: one outer scroll page owns navigation; the six settings stay in
     # the existing responsive grid rather than another 140px scroll area.
     assert "window.settings_view = window.settings_grid" in main

@@ -12,7 +12,7 @@ def _root_files(directory: Path) -> set[str]:
 
 
 def test_repository_root_has_at_most_eight_files() -> None:
-    found = _root_files(ROOT)
+    found = _root_files(ROOT) - {".git", ".gitattributes", ".gitignore"}  # Git administrative files are not visible user entries.
     assert len(found) <= 8, f"Im Hauptordner stehen {len(found)} statt höchstens acht Dateien: {sorted(found)}"
     assert ESSENTIAL <= found
 
