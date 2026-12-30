@@ -659,6 +659,8 @@ jobs:
           protected = base / "original.mp4"
           protected.write_bytes(b"untouched")
           result = apply_update_package(package, root, "2.8.3-rc24", timeout=240)
+          if not result.success and result.report:
+              print(Path(result.report).read_text(), flush=True)
           assert result.success, result.message
           journal = base / ".install.update_pending.json"
           assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
@@ -679,6 +681,8 @@ jobs:
           # verified candidate is activated, modeling a post-install fault.
           old = root.stat().st_ino
           result = apply_update_package(package, root, "2.8.3-rc24", timeout=240)
+          if not result.success and result.report:
+              print(Path(result.report).read_text(), flush=True)
           assert result.success, result.message
           assert json.loads(journal.read_text())["phase"] == "awaiting_first_start"
           (root / "scripts/debug_launcher.py").write_text("raise SystemExit(57)\n")
