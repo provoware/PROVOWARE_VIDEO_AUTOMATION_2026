@@ -601,6 +601,20 @@ jobs:
           print("SAFE_QT_UI_READY_AND_CLEAN_SHUTDOWN_OK")
           PY
 
+      - name: Prepare verified private quality toolchain for offline update selftest
+        timeout-minutes: 10
+        env:
+          HOME: ${{ runner.temp }}/videobatch-start-normal/home
+          XDG_DATA_HOME: ${{ runner.temp }}/videobatch-start-normal/home/.local/share
+          XDG_STATE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/state
+          XDG_CONFIG_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/config
+          XDG_CACHE_HOME: ${{ runner.temp }}/videobatch-update-lifecycle/cache
+        run: |
+          set -Eeuo pipefail
+          python scripts/build_toolchain_wheelhouse.py --scope all
+          PIP_NO_INDEX=1 python scripts/toolchain.py install --scope quality --replace
+          PIP_NO_INDEX=1 python scripts/toolchain.py gate --scope quality
+
       - name: Verify local update package, real Qt confirmation and rollback
         timeout-minutes: 15
         env:
