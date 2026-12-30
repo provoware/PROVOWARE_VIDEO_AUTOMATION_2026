@@ -30,6 +30,7 @@ from toolchain_common import (
     runtime_identity,
     safe_remove_tree,
     toolchain_cache_key,
+    resolve_wheelhouse_path,
     verify_wheelhouse,
     write_manifest,
     write_resolved_lock,
@@ -124,7 +125,7 @@ def venv_python(contract: dict[str, Any], scope: str = "all") -> Path:
 
 
 def wheelhouse_path(contract: dict[str, Any]) -> Path:
-    return ROOT / contract["paths"]["wheelhouse"]
+    return resolve_wheelhouse_path(contract)
 
 
 @contextmanager
@@ -266,6 +267,7 @@ def cache_path() -> Path:
 def candidate_wheelhouses(contract: dict[str, Any]) -> Iterable[Path]:
     current = wheelhouse_path(contract)
     yield current
+    yield ROOT / contract["paths"]["wheelhouse"]
     yield cache_path()
     parent = ROOT.parent
     projects = sorted(
