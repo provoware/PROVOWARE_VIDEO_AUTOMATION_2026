@@ -483,6 +483,7 @@ def apply_update_package(
             "PYTHONPATH": str(candidate / "src"),
             "PYTHONDONTWRITEBYTECODE": "1",
             "VIDEOBATCH_EXTERNAL_QUALITY_MODE": "auto",
+            "VIDEOBATCH_EXTERNAL_WHEELHOUSE": "1",
         }
         progress("self_test", "Kandidat wird vollständig und schreibgeschützt geprüft.")
         result = subprocess.run(
